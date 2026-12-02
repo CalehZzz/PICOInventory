@@ -3553,15 +3553,17 @@ function attachInventoryListeners(){
 
   // ── ESTADÍSTICAS ACUMULADAS: listener en tiempo real ──
   unsubEstadisticas=db.collection("estadisticas").onSnapshot(snap=>{
+    // Si existe el doc activo Central, NUNCA usar ColegioDonBosco (pisaba ingresos/gastos
+    // al inicio de mes cuando ventas/numeroVentas iban en 0 tras el reset).
+    let hasCentralDoc=false;
+    snap.forEach(doc=>{ if(doc.id==='Central') hasCentralDoc=true; });
     snap.forEach(doc=>{
       const d=doc.data();
-      // Central es la sede activa. ColegioDonBosco se acepta solo como fallback pre-migración.
       let key=null;
-      if(doc.id==='Central' || doc.id==='ColegioDonBosco') key='central';
+      if(doc.id==='Central') key='central';
+      else if(doc.id==='ColegioDonBosco' && !hasCentralDoc) key='central'; // solo fallback pre-migración
       else if(doc.id==='ColegioExsal') key='exsal';
       if(!key)return;
-      // Si ya tenemos Central y llega el legacy, no pisar Central con datos viejos
-      if(doc.id==='ColegioDonBosco' && estadisticasData.central && (estadisticasData.central.numeroVentas||estadisticasData.central.ventas)) return;
       estadisticasData[key]={
         ventas:d.ventas||0,
         costos:d.costos||0,
@@ -7558,8 +7560,10 @@ async function addGasto(suc){
       gastosCache[suc].unshift(newGasto);
       gastosCache[suc].sort((a,b)=>(b.timestamp||0)-(a.timestamp||0));
       renderGastosList(suc,mes);
+    } else {
+      loadGastosMes(suc,mes);
     }
-  }catch(e){err.textContent='Error al guardar el gasto.';}
+  }catch(e){err.textContent='Error al guardar el gasto.'; console.error('addGasto',e);}
 }
 
 async function deleteGasto(id,suc,mes,monto){
@@ -7675,12 +7679,15 @@ async function addIngreso(suc){
     document.getElementById(suc+'-ingreso-nombre').value='';
     document.getElementById(suc+'-ingreso-monto').value='';
     showToast('Ingreso registrado','ti-plus');
+    // Siempre refrescar la lista del mes elegido (antes solo si ya estaba cacheado).
     if(ingresosMesCargado[suc]===mes){
       ingresosCache[suc].unshift(newIngreso);
       ingresosCache[suc].sort((a,b)=>(b.timestamp||0)-(a.timestamp||0));
       renderIngresosList(suc,mes);
+    } else {
+      loadIngresosMes(suc,mes);
     }
-  }catch(e){err.textContent='Error al guardar el ingreso.';}
+  }catch(e){err.textContent='Error al guardar el ingreso.'; console.error('addIngreso',e);}
 }
 
 async function deleteIngreso(id,suc,mes,monto){
