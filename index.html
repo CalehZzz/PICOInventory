@@ -849,8 +849,19 @@ body.pos-mode .main-content{max-width:none;padding-left:14px;padding-right:14px}
 .pos-phone-block p{font-size:14px;color:var(--ts);line-height:1.5;max-width:320px}
 .pos-phone-block .pos-phone-hint{font-size:12.5px;color:var(--tm);font-weight:600}
 /* Bloqueo Caja: controlado por JS (sirve también en horizontal) */
+
+/* Próximamente (sucursales CDB / EXSAL aún no activas) */
+.prox-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58vh;text-align:center;padding:48px 24px;gap:10px}
+.prox-wrap i{font-size:42px;color:var(--b400);opacity:.85}
+.prox-wrap h2{font-size:28px;font-weight:800;color:var(--tp);letter-spacing:-.02em;margin:0}
+.prox-wrap p{font-size:14px;color:var(--tm);max-width:420px;line-height:1.5;margin:0}
+.badge-central{background:#e8faf0;color:#0f7a45;border:1px solid #b7e6c9}
+.gs-central{background:#e8faf0;color:#0f7a45;border:1px solid #b7e6c9}
+
+body.pos-phone-blocked #tab-pos-central .pos-shell,
 body.pos-phone-blocked #tab-pos-cdb .pos-shell,
 body.pos-phone-blocked #tab-pos-exsal .pos-shell{display:none!important}
+body.pos-phone-blocked #tab-pos-central .pos-phone-block,
 body.pos-phone-blocked #tab-pos-cdb .pos-phone-block,
 body.pos-phone-blocked #tab-pos-exsal .pos-phone-block{display:flex}
 body.pos-phone-blocked .main-col{height:auto!important;max-height:none!important;overflow:auto!important}
@@ -921,8 +932,8 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
 }
 /* Teléfono (backup CSS): portrait angosto o landscape bajo */
 @media(max-width:700px),(max-width:950px) and (max-height:520px){
-  #tab-pos-cdb .pos-shell,#tab-pos-exsal .pos-shell{display:none!important}
-  #tab-pos-cdb .pos-phone-block,#tab-pos-exsal .pos-phone-block{display:flex}
+  #tab-pos-central .pos-shell,#tab-pos-cdb .pos-shell,#tab-pos-exsal .pos-shell{display:none!important}
+  #tab-pos-central .pos-phone-block,#tab-pos-cdb .pos-phone-block,#tab-pos-exsal .pos-phone-block{display:flex}
   body.pos-mode .main-col{height:auto;max-height:none;overflow:auto}
   body.pos-mode .main-content{overflow:auto}
   body.pos-mode{overflow:auto}
@@ -978,6 +989,7 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
   <div class="tabs-group">
     <div class="tabs-label">Vender</div>
     <div class="tabs">
+      <button class="tab-btn" onclick="switchTab('pos-central',this)"><i class="ti ti-device-tablet"></i>Caja Central</button>
       <button class="tab-btn" onclick="switchTab('pos-cdb',this)"><i class="ti ti-device-tablet"></i>Caja CDB</button>
       <button class="tab-btn" onclick="switchTab('pos-exsal',this)"><i class="ti ti-device-tablet"></i>Caja EXSAL</button>
     </div>
@@ -987,7 +999,8 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
   <div class="tabs-group">
     <div class="tabs-label">Inventario</div>
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('inv-cdb',this)"><i class="ti ti-clipboard-list"></i>CDB</button>
+      <button class="tab-btn active" onclick="switchTab('inv-central',this)"><i class="ti ti-clipboard-list"></i>Central</button>
+      <button class="tab-btn" onclick="switchTab('inv-cdb',this)"><i class="ti ti-clipboard-list"></i>CDB</button>
       <button class="tab-btn" onclick="switchTab('inv-exsal',this)"><i class="ti ti-clipboard-list"></i>EXSAL</button>
       <button class="tab-btn" onclick="switchTab('inv-total',this)"><i class="ti ti-layers-intersect"></i>Total</button>
       <button class="tab-btn" onclick="switchTab('inv-restock',this)"><i class="ti ti-package-import"></i>Restock</button>
@@ -1023,8 +1036,9 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
       <button class="btn-lock-stats" id="btn-lock-stats" onclick="lockStats()"><i class="ti ti-lock"></i>Bloquear</button>
     </div>
     <div class="tabs">
-      <button class="tab-btn" onclick="switchTab('stats-exsal',this)"><i class="ti ti-chart-bar"></i>EXSAL</button>
+      <button class="tab-btn" onclick="switchTab('stats-central',this)"><i class="ti ti-chart-bar"></i>Central</button>
       <button class="tab-btn" onclick="switchTab('stats-cdb',this)"><i class="ti ti-chart-bar"></i>CDB</button>
+      <button class="tab-btn" onclick="switchTab('stats-exsal',this)"><i class="ti ti-chart-bar"></i>EXSAL</button>
       <button class="tab-btn" onclick="switchTab('stats-pedidos',this)"><i class="ti ti-shopping-bag"></i>Pedidos</button>
     </div>
   </div>
@@ -1035,8 +1049,9 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
       <span class="ventas-pin-badge" id="ventas-pin-badge"><i class="ti ti-lock" style="font-size:11px"></i>PIN requerido</span>
     </div>
     <div class="tabs">
-      <button class="tab-btn" onclick="switchTab('ventas-exsal',this)"><i class="ti ti-receipt"></i>Ventas EXSAL</button>
+      <button class="tab-btn" onclick="switchTab('ventas-central',this)"><i class="ti ti-receipt"></i>Ventas Central</button>
       <button class="tab-btn" onclick="switchTab('ventas-cdb',this)"><i class="ti ti-receipt"></i>Ventas CDB</button>
+      <button class="tab-btn" onclick="switchTab('ventas-exsal',this)"><i class="ti ti-receipt"></i>Ventas EXSAL</button>
       <button class="tab-btn" onclick="switchTab('ventas-domicilio',this)"><i class="ti ti-truck-delivery"></i>Ventas a domicilio</button>
     </div>
   </div>
@@ -1047,8 +1062,9 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
       <span class="ventas-pin-badge"><i class="ti ti-lock" style="font-size:11px"></i>PIN requerido</span>
     </div>
     <div class="tabs">
-      <button class="tab-btn" onclick="switchTab('facturas',this);setFacSede('cdb')"><i class="ti ti-file-invoice"></i>Facturas</button>
+      <button class="tab-btn" onclick="switchTab('facturas',this);setFacSede('central')"><i class="ti ti-file-invoice"></i>Facturas</button>
       <button class="tab-btn" onclick="switchTab('facturas',this);setFacSede('domicilio')"><i class="ti ti-truck-delivery"></i>Facturas domicilio</button>
+      <button class="tab-btn" onclick="switchTab('facturas-exsal',this)"><i class="ti ti-file-invoice"></i>Facturas EXSAL</button>
     </div>
   </div>
     </nav>
@@ -1070,6 +1086,16 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
       </div>
     </div>
     <div class="main-content">
+
+
+  <!-- ═══ PRÓXIMAMENTE (CDB / EXSAL aún no activas) ═══ -->
+  <div class="tab-content" id="tab-proximamente">
+    <div class="prox-wrap">
+      <i class="ti ti-clock-hour-4"></i>
+      <h2>Próximamente...</h2>
+      <p id="prox-label">Esta sucursal todavía no está activa. Por ahora todo el stock y las ventas operan en <b>Central</b>.</p>
+    </div>
+  </div>
 
   <!-- ═══ INVENTARIO EXSAL ═══ -->
   <div class="tab-content" id="tab-inv-exsal">
@@ -1260,93 +1286,93 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
     </div>
   </div>
 
-  <!-- ═══ INVENTARIO CDB (sede principal) ═══ -->
-  <div class="tab-content active" id="tab-inv-cdb">
+  <!-- ═══ INVENTARIO CENTRAL (sede principal) ═══ -->
+  <div class="tab-content active" id="tab-inv-central">
     <div class="stats-row">
-      <div class="stat-card"><div class="stat-icon si-blue"><i class="ti ti-box"></i></div><div class="stat-label">Productos CDB</div><div class="stat-value" id="cdb-si-total">0</div></div>
-      <div class="stat-card"><div class="stat-icon si-blue"><i class="ti ti-stack"></i></div><div class="stat-label">Stock CDB</div><div class="stat-value" id="cdb-si-stock">0</div></div>
-      <div class="stat-card"><div class="stat-icon si-orange"><i class="ti ti-tag"></i></div><div class="stat-label">Valor en venta (CDB)</div><div class="stat-value" id="cdb-si-valor-venta">$0.00</div></div>
+      <div class="stat-card"><div class="stat-icon si-blue"><i class="ti ti-box"></i></div><div class="stat-label">Productos Central</div><div class="stat-value" id="central-si-total">0</div></div>
+      <div class="stat-card"><div class="stat-icon si-blue"><i class="ti ti-stack"></i></div><div class="stat-label">Stock Central</div><div class="stat-value" id="central-si-stock">0</div></div>
+      <div class="stat-card"><div class="stat-icon si-orange"><i class="ti ti-tag"></i></div><div class="stat-label">Valor en venta (Central)</div><div class="stat-value" id="central-si-valor-venta">$0.00</div></div>
     </div>
     <div class="main-grid">
       <div class="panel">
-        <div class="panel-hd"><div class="phd-icon"><i class="ti ti-circle-plus"></i></div><div><div class="ptitle">Nuevo producto · CDB</div><div class="psub">Se agrega automáticamente a CDB</div></div></div>
+        <div class="panel-hd"><div class="phd-icon"><i class="ti ti-circle-plus"></i></div><div><div class="ptitle">Nuevo producto · Central</div><div class="psub">Se agrega automáticamente a Central</div></div></div>
         <div class="form-body">
-          <div class="field"><label>Nombre</label><input type="text" id="cdb-f-name" placeholder="Ej. Cable multifilar 1m" maxlength="80" autocomplete="off"></div>
-          <div class="field"><label>Descripción</label><textarea id="cdb-f-desc" placeholder="Breve descripción..."></textarea></div>
-          <div class="field"><label>Categoría</label><select id="cdb-f-cat" class="cat-select"><option value="">— Sin categoría —</option></select></div>
+          <div class="field"><label>Nombre</label><input type="text" id="central-f-name" placeholder="Ej. Cable multifilar 1m" maxlength="80" autocomplete="off"></div>
+          <div class="field"><label>Descripción</label><textarea id="central-f-desc" placeholder="Breve descripción..."></textarea></div>
+          <div class="field"><label>Categoría</label><select id="central-f-cat" class="cat-select"><option value="">— Sin categoría —</option></select></div>
           <div class="field">
             <label><i class="ti ti-photo" style="margin-right:4px;font-size:12px"></i>URL de imagen <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
             <div style="position:relative">
-              <input type="url" id="cdb-f-imageurl" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off" oninput="previewImg('cdb')" style="padding-right:38px">
-              <div id="cdb-f-imgpreview" style="display:none;margin-top:6px;border-radius:8px;overflow:hidden;border:1.5px solid var(--b100);background:var(--b50);height:72px;display:none;align-items:center;justify-content:center">
-                <img id="cdb-f-imgthumb" src="" alt="Preview" style="height:70px;width:100%;object-fit:contain">
+              <input type="url" id="central-f-imageurl" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off" oninput="previewImg('central')" style="padding-right:38px">
+              <div id="central-f-imgpreview" style="display:none;margin-top:6px;border-radius:8px;overflow:hidden;border:1.5px solid var(--b100);background:var(--b50);height:72px;display:none;align-items:center;justify-content:center">
+                <img id="central-f-imgthumb" src="" alt="Preview" style="height:70px;width:100%;object-fit:contain">
               </div>
             </div>
           </div>
           <div class="field-row3">
-            <div class="field"><label>Costo ($)</label><input type="number" id="cdb-f-cost" placeholder="0.00" min="0" step="0.01"></div>
-            <div class="field"><label>Precio ($)</label><input type="number" id="cdb-f-price" placeholder="0.00" min="0" step="0.01"></div>
-            <div class="field"><label>Stock</label><input type="number" id="cdb-f-stock" placeholder="0" min="0" step="1"></div>
+            <div class="field"><label>Costo ($)</label><input type="number" id="central-f-cost" placeholder="0.00" min="0" step="0.01"></div>
+            <div class="field"><label>Precio ($)</label><input type="number" id="central-f-price" placeholder="0.00" min="0" step="0.01"></div>
+            <div class="field"><label>Stock</label><input type="number" id="central-f-stock" placeholder="0" min="0" step="1"></div>
           </div>
           <div class="field">
             <label>Descuento en tienda (%)</label>
-            <input type="number" id="cdb-f-descuento" placeholder="0" min="0" max="100" step="1">
+            <input type="number" id="central-f-descuento" placeholder="0" min="0" max="100" step="1">
             <div style="font-size:10.5px;color:var(--tm);margin-top:3px">Si es &gt; 0, aparece en Descuentos de la tienda. No se combina con códigos/asignados/sellos.</div>
           </div>
           <div style="background:#fff7ed;border:1.5px solid #fed7aa;border-radius:var(--rsm);padding:10px 13px;margin-bottom:10px">
             <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;user-select:none">
-              <input type="checkbox" id="cdb-f-tiene-pines" onchange="togglePinesOpcion('cdb-f')" style="margin-top:2px;width:15px;height:15px;accent-color:#c2410c;flex-shrink:0;cursor:pointer">
+              <input type="checkbox" id="central-f-tiene-pines" onchange="togglePinesOpcion('cdb-f')" style="margin-top:2px;width:15px;height:15px;accent-color:#c2410c;flex-shrink:0;cursor:pointer">
               <div>
                 <div style="font-size:13px;font-weight:600;color:var(--tp)">Este producto tiene pines</div>
                 <div style="font-size:11px;color:var(--tm);margin-top:1px">Déjalo apagado en breadboard, Arduino y todo lo que no trae pines. En la tienda no sale ni sí ni no.</div>
               </div>
             </label>
-            <div id="cdb-f-pines-opcion" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #fed7aa">
+            <div id="central-f-pines-opcion" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #fed7aa">
               <div style="font-size:12px;font-weight:700;color:var(--tp);margin-bottom:6px">¿Viene con los pines soldados?</div>
               <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--tp);margin-bottom:6px;cursor:pointer">
-                <input type="radio" name="cdb-f-pines-estado" value="si" style="margin-top:2px;accent-color:#c2410c">
+                <input type="radio" name="central-f-pines-estado" value="si" style="margin-top:2px;accent-color:#c2410c">
                 <span>Sí. En la tienda solo se avisa que ya vienen soldados.</span>
               </label>
               <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--tp);cursor:pointer">
-                <input type="radio" name="cdb-f-pines-estado" value="no" checked style="margin-top:2px;accent-color:#c2410c">
+                <input type="radio" name="central-f-pines-estado" value="no" checked style="margin-top:2px;accent-color:#c2410c">
                 <span>No. El cliente puede pedir que se suelden (+$0.25 por unidad).</span>
               </label>
             </div>
           </div>
           <label style="display:flex;align-items:flex-start;gap:10px;background:var(--g50);border:1.5px solid var(--g100);border-radius:var(--rsm);padding:10px 13px;cursor:pointer;user-select:none;margin-bottom:10px">
-            <input type="checkbox" id="cdb-f-affect-costos" style="margin-top:2px;width:15px;height:15px;accent-color:var(--g600);flex-shrink:0;cursor:pointer">
+            <input type="checkbox" id="central-f-affect-costos" style="margin-top:2px;width:15px;height:15px;accent-color:var(--g600);flex-shrink:0;cursor:pointer">
             <div>
               <div style="font-size:13px;font-weight:600;color:var(--tp)">Reflejar en los costos de estadísticas</div>
               <div style="font-size:11px;color:var(--tm);margin-top:1px">Suma el costo inicial (costo × stock) a los “costos” de la sede. Desmárcalo si no debe afectar las estadísticas.</div>
             </div>
           </label>
-          <button class="btn-add" onclick="addProduct('cdb')"><i class="ti ti-plus"></i>Agregar a CDB</button>
-          <div class="form-error" id="cdb-form-error"></div>
+          <button class="btn-add" onclick="addProduct('central')"><i class="ti ti-plus"></i>Agregar a Central</button>
+          <div class="form-error" id="central-form-error"></div>
         </div>
       </div>
       <div class="panel">
-        <div class="list-controls"><div class="search-wrap"><i class="ti ti-search"></i><input type="text" id="cdb-search" placeholder="Buscar producto..." oninput="searchList('cdb')"></div></div>
-        <div class="list-meta"><span class="list-count" id="cdb-list-count"></span><button class="sort-btn" onclick="toggleSort('cdb')"><i class="ti ti-arrows-sort"></i><span id="cdb-sort-label">Más recientes</span></button></div>
-        <div class="list-area" id="cdb-list-area"></div>
+        <div class="list-controls"><div class="search-wrap"><i class="ti ti-search"></i><input type="text" id="central-search" placeholder="Buscar producto..." oninput="searchList('central')"></div></div>
+        <div class="list-meta"><span class="list-count" id="central-list-count"></span><button class="sort-btn" onclick="toggleSort('central')"><i class="ti ti-arrows-sort"></i><span id="central-sort-label">Más recientes</span></button></div>
+        <div class="list-area" id="central-list-area"></div>
       </div>
     </div>
 
     <!-- Crear grupo en tienda -->
-    <div class="panel group-panel" id="cdb-group-panel">
+    <div class="panel group-panel" id="central-group-panel">
       <div class="panel-hd"><div class="phd-icon"><i class="ti ti-layers-linked"></i></div><div><div class="ptitle">Crear grupo en tienda</div><div class="psub">Apartado aparte: une productos ya creados para que en PICO se vean como uno solo</div></div></div>
       <div class="form-body">
         <div class="field" style="margin:0">
           <label>Tipo de grupo</label>
           <div class="group-kind-row">
-            <label class="group-kind-opt active" id="cdb-grp-kind-valor-lab">
-              <input type="radio" name="cdb-grp-kind" value="valor" checked onchange="onGrpBuilderKindChange('cdb')">
+            <label class="group-kind-opt active" id="central-grp-kind-valor-lab">
+              <input type="radio" name="central-grp-kind" value="valor" checked onchange="onGrpBuilderKindChange('central')">
               <div>
                 <div style="font-size:13px;font-weight:700;color:var(--tp)">Por valor</div>
                 <div style="font-size:11px;color:var(--tm);margin-top:2px">Elige varios productos (ej. 330Ω, 1k, 10k) y agrúpalos.</div>
               </div>
             </label>
-            <label class="group-kind-opt" id="cdb-grp-kind-color-lab">
-              <input type="radio" name="cdb-grp-kind" value="color" onchange="onGrpBuilderKindChange('cdb')">
+            <label class="group-kind-opt" id="central-grp-kind-color-lab">
+              <input type="radio" name="central-grp-kind" value="color" onchange="onGrpBuilderKindChange('central')">
               <div>
                 <div style="font-size:13px;font-weight:700;color:var(--tp)">Por color</div>
                 <div style="font-size:11px;color:var(--tm);margin-top:2px">Stock compartido (1 producto) o stock por color (varios productos).</div>
@@ -1356,45 +1382,45 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
         </div>
         <div class="field">
           <label>Nombre del grupo</label>
-          <input type="text" id="cdb-grp-name" placeholder="Ej. Resistencias o LED 5mm" maxlength="80" autocomplete="off">
+          <input type="text" id="central-grp-name" placeholder="Ej. Resistencias o LED 5mm" maxlength="80" autocomplete="off">
           <div style="font-size:10.5px;color:var(--tm);margin-top:3px">Así aparece el producto en la tienda. Cada opción se suma al nombre (ej. “Resistencias 330Ω”).</div>
         </div>
         <div class="field">
           <label>Descripción del grupo <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
-          <textarea id="cdb-grp-desc" placeholder="Descripción que verá la tienda en este grupo…" maxlength="400" style="height:66px"></textarea>
+          <textarea id="central-grp-desc" placeholder="Descripción que verá la tienda en este grupo…" maxlength="400" style="height:66px"></textarea>
         </div>
 
         <!-- Modo valor: multi-select -->
-        <div id="cdb-grp-valor-wrap">
+        <div id="central-grp-valor-wrap">
           <div class="field">
             <label>Productos del grupo</label>
             <div class="search-wrap" style="margin-bottom:6px">
               <i class="ti ti-search"></i>
-              <input type="text" id="cdb-grp-valor-search" placeholder="Buscar para filtrar la lista…" oninput="renderGroupValorList('cdb')" autocomplete="off">
+              <input type="text" id="central-grp-valor-search" placeholder="Buscar para filtrar la lista…" oninput="renderGroupValorList('central')" autocomplete="off">
             </div>
-            <div class="group-prod-list" id="cdb-grp-valor-list"><div class="group-empty-msg">Cargando productos…</div></div>
+            <div class="group-prod-list" id="central-grp-valor-list"><div class="group-empty-msg">Cargando productos…</div></div>
             <div style="font-size:10.5px;color:var(--tm);margin-top:5px">Marca 2 o más productos en la lista. Luego ajusta la etiqueta de cada uno.</div>
           </div>
           <div class="field" style="margin:0">
             <label>Etiquetas de cada opción</label>
-            <div class="group-selected-list" id="cdb-grp-valor-selected"><div class="group-empty-msg">Aún no hay productos seleccionados.</div></div>
+            <div class="group-selected-list" id="central-grp-valor-selected"><div class="group-empty-msg">Aún no hay productos seleccionados.</div></div>
           </div>
         </div>
 
         <!-- Modo color: shared o productos -->
-        <div id="cdb-grp-color-wrap" style="display:none">
+        <div id="central-grp-color-wrap" style="display:none">
           <div class="field" style="margin:0">
             <label>Modo de stock</label>
             <div class="group-kind-row">
-              <label class="group-kind-opt active" id="cdb-grp-cmode-shared-lab">
-                <input type="radio" name="cdb-grp-cmode" value="shared" checked onchange="onGrpColorModeChange('cdb')">
+              <label class="group-kind-opt active" id="central-grp-cmode-shared-lab">
+                <input type="radio" name="central-grp-cmode" value="shared" checked onchange="onGrpColorModeChange('central')">
                 <div>
                   <div style="font-size:13px;font-weight:700;color:var(--tp)">Stock compartido</div>
                   <div style="font-size:11px;color:var(--tm);margin-top:2px">Un producto, varios colores. Mismo stock.</div>
                 </div>
               </label>
-              <label class="group-kind-opt" id="cdb-grp-cmode-products-lab">
-                <input type="radio" name="cdb-grp-cmode" value="products" onchange="onGrpColorModeChange('cdb')">
+              <label class="group-kind-opt" id="central-grp-cmode-products-lab">
+                <input type="radio" name="central-grp-cmode" value="products" onchange="onGrpColorModeChange('central')">
                 <div>
                   <div style="font-size:13px;font-weight:700;color:var(--tp)">Stock por color</div>
                   <div style="font-size:11px;color:var(--tm);margin-top:2px">Productos distintos; cada color con su propio stock.</div>
@@ -1403,48 +1429,48 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
             </div>
           </div>
 
-          <div id="cdb-grp-color-shared-wrap">
+          <div id="central-grp-color-shared-wrap">
             <div class="field">
               <label>Producto base</label>
               <div class="search-wrap" style="margin-bottom:6px">
                 <i class="ti ti-search"></i>
-                <input type="text" id="cdb-grp-color-search" placeholder="Buscar producto…" oninput="renderGroupColorList('cdb')" autocomplete="off">
+                <input type="text" id="central-grp-color-search" placeholder="Buscar producto…" oninput="renderGroupColorList('central')" autocomplete="off">
               </div>
-              <div class="group-prod-list" id="cdb-grp-color-list"><div class="group-empty-msg">Cargando productos…</div></div>
-              <input type="hidden" id="cdb-grp-color-pid" value="">
-              <div class="restock-selected-pill" id="cdb-grp-color-pill" style="display:none;margin-top:6px">
+              <div class="group-prod-list" id="central-grp-color-list"><div class="group-empty-msg">Cargando productos…</div></div>
+              <input type="hidden" id="central-grp-color-pid" value="">
+              <div class="restock-selected-pill" id="central-grp-color-pill" style="display:none;margin-top:6px">
                 <i class="ti ti-box"></i>
-                <span id="cdb-grp-color-pill-name">—</span>
-                <button type="button" class="restock-pill-clear" onclick="clearGroupColorProduct('cdb')" title="Quitar"><i class="ti ti-x"></i></button>
+                <span id="central-grp-color-pill-name">—</span>
+                <button type="button" class="restock-pill-clear" onclick="clearGroupColorProduct('central')" title="Quitar"><i class="ti ti-x"></i></button>
               </div>
             </div>
             <div class="field" style="margin:0">
               <label>Colores disponibles</label>
-              <div class="group-color-chips" id="cdb-grp-color-chips"></div>
-              <div class="group-color-detail" id="cdb-grp-color-detail"></div>
+              <div class="group-color-chips" id="central-grp-color-chips"></div>
+              <div class="group-color-detail" id="central-grp-color-detail"></div>
               <div style="font-size:10.5px;color:var(--tm);margin-top:6px">No se crean productos nuevos: el stock es el del producto original. Si se acaba un color, desactívalo al editar. La URL de imagen por color es opcional.</div>
             </div>
           </div>
 
-          <div id="cdb-grp-color-products-wrap" style="display:none">
+          <div id="central-grp-color-products-wrap" style="display:none">
             <div class="field">
               <label>Productos del grupo</label>
               <div class="search-wrap" style="margin-bottom:6px">
                 <i class="ti ti-search"></i>
-                <input type="text" id="cdb-grp-color-prod-search" placeholder="Buscar para filtrar la lista…" oninput="renderGroupColorProdList('cdb')" autocomplete="off">
+                <input type="text" id="central-grp-color-prod-search" placeholder="Buscar para filtrar la lista…" oninput="renderGroupColorProdList('central')" autocomplete="off">
               </div>
-              <div class="group-prod-list" id="cdb-grp-color-prod-list"><div class="group-empty-msg">Cargando productos…</div></div>
+              <div class="group-prod-list" id="central-grp-color-prod-list"><div class="group-empty-msg">Cargando productos…</div></div>
               <div style="font-size:10.5px;color:var(--tm);margin-top:5px">Marca 2 o más productos (ej. LED Rojo, LED Azul). Cada uno lleva su stock.</div>
             </div>
             <div class="field" style="margin:0">
               <label>Color y etiqueta de cada producto</label>
-              <div class="group-selected-list" id="cdb-grp-color-prod-selected"><div class="group-empty-msg">Aún no hay productos seleccionados.</div></div>
+              <div class="group-selected-list" id="central-grp-color-prod-selected"><div class="group-empty-msg">Aún no hay productos seleccionados.</div></div>
             </div>
           </div>
         </div>
 
-        <button class="btn-add" type="button" onclick="createProductGroup('cdb')"><i class="ti ti-layers-linked"></i>Crear grupo</button>
-        <div class="form-error" id="cdb-grp-error"></div>
+        <button class="btn-add" type="button" onclick="createProductGroup('central')"><i class="ti ti-layers-linked"></i>Crear grupo</button>
+        <div class="form-error" id="central-grp-error"></div>
       </div>
     </div>
   </div>
@@ -1463,8 +1489,7 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
           <div class="field">
             <label>Sucursal</label>
             <select id="total-f-sucursal">
-              <option value="exsal">EXSAL</option>
-              <option value="cdb">CDB</option>
+              <option value="central">Central</option>
             </select>
           </div>
           <div class="field"><label>Nombre</label><input type="text" id="total-f-name" placeholder="Ej. Cable multifilar 1m" maxlength="80" autocomplete="off"></div>
@@ -1690,8 +1715,7 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
           <div class="field" id="restock-suc-field" style="display:none">
             <label>Sucursal</label>
             <select id="restock-sucursal" onchange="updateRestockPreview()">
-              <option value="exsal">EXSAL</option>
-              <option value="cdb">CDB</option>
+              <option value="central">Central</option>
             </select>
           </div>
 
@@ -1844,32 +1868,32 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
     </div>
   </div>
 
-  <!-- ═══ ESTADÍSTICAS CDB ═══ -->
-  <div class="tab-content" id="tab-stats-cdb">
+  <!-- ═══ ESTADÍSTICAS CENTRAL ═══ -->
+  <div class="tab-content" id="tab-stats-central">
     <!-- KPIs desde colección estadisticas -->
-    <div class="fin-grid" id="cdb-kpi-grid">
-      <div class="fin-card"><div class="fin-label">Ventas CDB (acumulado)</div><div class="fin-value fv-blue" id="cdb-stat-ventas">$0.00</div></div>
-      <div class="fin-card fin-card-ingreso"><div class="fin-label">Ingresos CDB (donaciones/inversiones)</div><div class="fin-value" id="cdb-stat-ingresos">$0.00</div></div>
-      <div class="fin-card fin-card-gasto"><div class="fin-label">Costos CDB (acumulado)</div><div class="fin-value" id="cdb-stat-costos">$0.00</div><div class="fin-cost-break" id="cdb-stat-costos-break"></div></div>
-      <div class="fin-card"><div class="fin-label">Ganancia Real (ventas + ingresos − costos)</div><div class="fin-value fv-green" id="cdb-stat-ganancia">$0.00</div></div>
-      <div class="fin-card" style="grid-column:span 2"><div class="fin-label">Unidades vendidas</div><div class="fin-value fv-blue" id="cdb-stat-units">0</div></div>
-      <div class="fin-card" style="grid-column:span 2"><div class="fin-label">Número de ventas</div><div class="fin-value fv-blue" id="cdb-stat-numventas">0</div></div>
-      <div class="fin-card" style="grid-column:span 2"><div class="fin-label">Vendidas con créditos</div><div class="fin-value fv-blue" id="cdb-stat-ventascreditos">$0.00</div></div>
+    <div class="fin-grid" id="central-kpi-grid">
+      <div class="fin-card"><div class="fin-label">Ventas Central (acumulado)</div><div class="fin-value fv-blue" id="central-stat-ventas">$0.00</div></div>
+      <div class="fin-card fin-card-ingreso"><div class="fin-label">Ingresos Central (donaciones/inversiones)</div><div class="fin-value" id="central-stat-ingresos">$0.00</div></div>
+      <div class="fin-card fin-card-gasto"><div class="fin-label">Costos Central (acumulado)</div><div class="fin-value" id="central-stat-costos">$0.00</div><div class="fin-cost-break" id="central-stat-costos-break"></div></div>
+      <div class="fin-card"><div class="fin-label">Ganancia Real (ventas + ingresos − costos)</div><div class="fin-value fv-green" id="central-stat-ganancia">$0.00</div></div>
+      <div class="fin-card" style="grid-column:span 2"><div class="fin-label">Unidades vendidas</div><div class="fin-value fv-blue" id="central-stat-units">0</div></div>
+      <div class="fin-card" style="grid-column:span 2"><div class="fin-label">Número de ventas</div><div class="fin-value fv-blue" id="central-stat-numventas">0</div></div>
+      <div class="fin-card" style="grid-column:span 2"><div class="fin-label">Vendidas con créditos</div><div class="fin-value fv-blue" id="central-stat-ventascreditos">$0.00</div></div>
     </div>
 
     <!-- Top 10 bajo demanda -->
     <div class="sales-wrap" style="margin-bottom:20px">
       <div class="sales-hd">
-        <div class="shd-title"><i class="ti ti-trophy"></i>Top 10 más vendidos · CDB</div>
+        <div class="shd-title"><i class="ti ti-trophy"></i>Top 10 más vendidos · Central</div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <div class="smb-select-wrap" style="min-width:160px">
             <i class="ti ti-calendar"></i>
-            <select id="cdb-top10-month" class="smb-select"></select>
+            <select id="central-top10-month" class="smb-select"></select>
           </div>
-          <button class="btn-smb-load" onclick="loadTop10('cdb')"><i class="ti ti-chart-bar"></i>Calcular Top 10</button>
+          <button class="btn-smb-load" onclick="loadTop10('central')"><i class="ti ti-chart-bar"></i>Calcular Top 10</button>
         </div>
       </div>
-      <div id="cdb-top10-body" style="padding:14px 18px">
+      <div id="central-top10-body" style="padding:14px 18px">
         <div class="mensual-empty"><i class="ti ti-chart-bar-off"></i><span>Presiona "Calcular Top 10" para ver resultados</span></div>
       </div>
     </div>
@@ -1877,64 +1901,64 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
     <!-- Gastos CDB -->
     <div class="gastos-grid">
       <div class="gasto-form-panel">
-        <div class="panel-hd"><div class="phd-icon" style="background:linear-gradient(135deg,var(--r600),#f87171)"><i class="ti ti-minus"></i></div><div><div class="ptitle">Registrar Gasto</div><div class="psub">Gastos operativos · CDB</div></div></div>
+        <div class="panel-hd"><div class="phd-icon" style="background:linear-gradient(135deg,var(--r600),#f87171)"><i class="ti ti-minus"></i></div><div><div class="ptitle">Registrar Gasto</div><div class="psub">Gastos operativos · Central</div></div></div>
         <div class="form-body">
-          <div class="field"><label>Nombre del gasto</label><input type="text" id="cdb-gasto-nombre" placeholder="Ej. Renta, servicios, transporte..." maxlength="80" autocomplete="off"></div>
-          <div class="field"><label>Monto ($)</label><input type="number" id="cdb-gasto-monto" placeholder="0.00" min="0" step="0.01"></div>
-          <button class="btn-add" style="background:linear-gradient(135deg,var(--r600),#f87171);box-shadow:0 4px 14px rgba(220,38,38,.3)" onclick="addGasto('cdb')"><i class="ti ti-plus"></i>Agregar Gasto CDB</button>
-          <div class="form-error" id="cdb-gasto-error"></div>
+          <div class="field"><label>Nombre del gasto</label><input type="text" id="central-gasto-nombre" placeholder="Ej. Renta, servicios, transporte..." maxlength="80" autocomplete="off"></div>
+          <div class="field"><label>Monto ($)</label><input type="number" id="central-gasto-monto" placeholder="0.00" min="0" step="0.01"></div>
+          <button class="btn-add" style="background:linear-gradient(135deg,var(--r600),#f87171);box-shadow:0 4px 14px rgba(220,38,38,.3)" onclick="addGasto('central')"><i class="ti ti-plus"></i>Agregar Gasto Central</button>
+          <div class="form-error" id="central-gasto-error"></div>
         </div>
       </div>
       <div class="gasto-list-panel">
         <div class="panel-hd">
           <div class="phd-icon" style="background:linear-gradient(135deg,var(--r600),#f87171)"><i class="ti ti-list"></i></div>
-          <div><div class="ptitle">Gastos del mes</div><div class="psub" id="cdb-gastos-periodo">—</div></div>
+          <div><div class="ptitle">Gastos del mes</div><div class="psub" id="central-gastos-periodo">—</div></div>
           <div class="smb-select-wrap" style="min-width:140px;margin-left:auto">
             <i class="ti ti-calendar"></i>
-            <select id="cdb-gastos-month-select" class="smb-select" onchange="loadGastosMes('cdb',this.value)"></select>
+            <select id="central-gastos-month-select" class="smb-select" onchange="loadGastosMes('central',this.value)"></select>
           </div>
         </div>
-        <div id="cdb-gastos-list"><div class="sales-empty">Sin gastos este mes</div></div>
+        <div id="central-gastos-list"><div class="sales-empty">Sin gastos este mes</div></div>
       </div>
     </div>
 
     <!-- Ingresos CDB (donaciones / inversiones) -->
     <div class="gastos-grid">
       <div class="gasto-form-panel">
-        <div class="panel-hd"><div class="phd-icon" style="background:linear-gradient(135deg,var(--g600),#34d399)"><i class="ti ti-gift"></i></div><div><div class="ptitle">Registrar Ingreso</div><div class="psub">Donaciones e inversiones · CDB</div></div></div>
+        <div class="panel-hd"><div class="phd-icon" style="background:linear-gradient(135deg,var(--g600),#34d399)"><i class="ti ti-gift"></i></div><div><div class="ptitle">Registrar Ingreso</div><div class="psub">Donaciones e inversiones · Central</div></div></div>
         <div class="form-body">
-          <div class="field"><label>Nombre del ingreso</label><input type="text" id="cdb-ingreso-nombre" placeholder="Ej. Donación padres, inversión inicial..." maxlength="80" autocomplete="off"></div>
-          <div class="field"><label>Tipo</label><select id="cdb-ingreso-tipo"><option value="donacion">Donación</option><option value="inversion">Inversión</option></select></div>
-          <div class="field"><label>Monto ($)</label><input type="number" id="cdb-ingreso-monto" placeholder="0.00" min="0" step="0.01"></div>
-          <button class="btn-add" style="background:linear-gradient(135deg,var(--g600),#34d399);box-shadow:0 4px 14px rgba(27,122,74,.3)" onclick="addIngreso('cdb')"><i class="ti ti-plus"></i>Agregar Ingreso CDB</button>
-          <div class="form-error" id="cdb-ingreso-error"></div>
+          <div class="field"><label>Nombre del ingreso</label><input type="text" id="central-ingreso-nombre" placeholder="Ej. Donación padres, inversión inicial..." maxlength="80" autocomplete="off"></div>
+          <div class="field"><label>Tipo</label><select id="central-ingreso-tipo"><option value="donacion">Donación</option><option value="inversion">Inversión</option></select></div>
+          <div class="field"><label>Monto ($)</label><input type="number" id="central-ingreso-monto" placeholder="0.00" min="0" step="0.01"></div>
+          <button class="btn-add" style="background:linear-gradient(135deg,var(--g600),#34d399);box-shadow:0 4px 14px rgba(27,122,74,.3)" onclick="addIngreso('central')"><i class="ti ti-plus"></i>Agregar Ingreso Central</button>
+          <div class="form-error" id="central-ingreso-error"></div>
         </div>
       </div>
       <div class="gasto-list-panel">
         <div class="panel-hd">
           <div class="phd-icon" style="background:linear-gradient(135deg,var(--g600),#34d399)"><i class="ti ti-list"></i></div>
-          <div><div class="ptitle">Ingresos del mes</div><div class="psub" id="cdb-ingresos-periodo">—</div></div>
+          <div><div class="ptitle">Ingresos del mes</div><div class="psub" id="central-ingresos-periodo">—</div></div>
           <div class="smb-select-wrap" style="min-width:140px;margin-left:auto">
             <i class="ti ti-calendar"></i>
-            <select id="cdb-ingresos-month-select" class="smb-select" onchange="loadIngresosMes('cdb',this.value)"></select>
+            <select id="central-ingresos-month-select" class="smb-select" onchange="loadIngresosMes('central',this.value)"></select>
           </div>
         </div>
-        <div id="cdb-ingresos-list"><div class="sales-empty">Sin ingresos este mes</div></div>
+        <div id="central-ingresos-list"><div class="sales-empty">Sin ingresos este mes</div></div>
       </div>
     </div>
 
-    <div class="sales-wrap" id="cdb-deleted-sales-wrap" style="margin-top:20px;display:none">
-      <div class="sales-hd"><div class="shd-title"><i class="ti ti-history"></i>Ventas eliminadas · CDB</div><button class="btn-clr" onclick="clearDeletedSales('cdb')"><i class="ti ti-trash"></i>Limpiar todo</button></div>
-      <div id="cdb-deleted-sales-table-body"></div>
+    <div class="sales-wrap" id="central-deleted-sales-wrap" style="margin-top:20px;display:none">
+      <div class="sales-hd"><div class="shd-title"><i class="ti ti-history"></i>Ventas eliminadas · Central</div><button class="btn-clr" onclick="clearDeletedSales('central')"><i class="ti ti-trash"></i>Limpiar todo</button></div>
+      <div id="central-deleted-sales-table-body"></div>
     </div>
 
     <!-- Historial mensual archivado CDB -->
     <div class="sales-wrap" style="margin-top:20px">
       <div class="sales-hd">
-        <div class="shd-title"><i class="ti ti-calendar-stats"></i>Historial mensual archivado · CDB</div>
-        <button class="btn-smb-load" onclick="loadHistorialMensual('cdb')" style="padding:7px 14px;font-size:12px"><i class="ti ti-refresh"></i>Cargar historial</button>
+        <div class="shd-title"><i class="ti ti-calendar-stats"></i>Historial mensual archivado · Central</div>
+        <button class="btn-smb-load" onclick="loadHistorialMensual('central')" style="padding:7px 14px;font-size:12px"><i class="ti ti-refresh"></i>Cargar historial</button>
       </div>
-      <div id="cdb-historial-mensual-body" style="padding:14px 18px">
+      <div id="central-historial-mensual-body" style="padding:14px 18px">
         <div class="mensual-empty"><i class="ti ti-calendar-off"></i><span>Presiona "Cargar historial" para ver meses archivados</span></div>
       </div>
     </div>
@@ -1970,32 +1994,32 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
     </div>
   </div>
 
-  <!-- ═══ VENTAS CDB ═══ -->
-  <div class="tab-content" id="tab-ventas-cdb">
+  <!-- ═══ VENTAS CENTRAL ═══ -->
+  <div class="tab-content" id="tab-ventas-central">
     <div class="stats-month-bar">
       <div class="smb-icon"><i class="ti ti-calendar-stats"></i></div>
       <label>Mes</label>
       <div class="smb-select-wrap">
         <i class="ti ti-calendar"></i>
-        <select id="ventas-cdb-month-select" class="smb-select" onchange="onVentasMonthChange('cdb')"></select>
+        <select id="ventas-central-month-select" class="smb-select" onchange="onVentasMonthChange('central')"></select>
       </div>
-      <button class="btn-smb-load" onclick="loadVentasMes('cdb')"><i class="ti ti-refresh"></i>Cargar</button>
-      <div class="smb-status" id="ventas-cdb-smb-status"><div class="smb-dot" id="ventas-cdb-smb-dot"></div><span id="ventas-cdb-smb-txt">Selecciona un mes</span></div>
+      <button class="btn-smb-load" onclick="loadVentasMes('central')"><i class="ti ti-refresh"></i>Cargar</button>
+      <div class="smb-status" id="ventas-central-smb-status"><div class="smb-dot" id="ventas-central-smb-dot"></div><span id="ventas-central-smb-txt">Selecciona un mes</span></div>
     </div>
     <div class="sales-wrap">
       <div class="sales-hd">
-        <div class="shd-title"><i class="ti ti-receipt"></i>Historial de ventas · CDB</div>
+        <div class="shd-title"><i class="ti ti-receipt"></i>Historial de ventas · Central</div>
         <div style="display:flex;align-items:center;gap:8px">
-          <div class="inv-sel-bar" id="cdb-sel-bar" style="border:none;background:none;padding:0">
-            <span class="inv-sel-count"><i class="ti ti-checkbox"></i><span id="cdb-sel-count">0</span> sel.</span>
-            <button class="btn-inv" onclick="abrirModalFactura('cdb')"><i class="ti ti-file-invoice"></i>Factura</button>
-            <button class="btn-inv-ghost" onclick="deselectAll('cdb')">Limpiar</button>
+          <div class="inv-sel-bar" id="central-sel-bar" style="border:none;background:none;padding:0">
+            <span class="inv-sel-count"><i class="ti ti-checkbox"></i><span id="central-sel-count">0</span> sel.</span>
+            <button class="btn-inv" onclick="abrirModalFactura('central')"><i class="ti ti-file-invoice"></i>Factura</button>
+            <button class="btn-inv-ghost" onclick="deselectAll('central')">Limpiar</button>
           </div>
         </div>
       </div>
-      <div id="cdb-sales-table-body"><div class="sales-empty">Selecciona un mes y presiona Cargar</div></div>
-      <div id="cdb-sales-load-more-row" class="load-more-row" style="display:none">
-        <button class="btn-load-more" id="cdb-sales-load-more-btn" onclick="loadMoreVentas('cdb')"><i class="ti ti-arrow-down"></i>Cargar más ventas</button>
+      <div id="central-sales-table-body"><div class="sales-empty">Selecciona un mes y presiona Cargar</div></div>
+      <div id="central-sales-load-more-row" class="load-more-row" style="display:none">
+        <button class="btn-load-more" id="central-sales-load-more-btn" onclick="loadMoreVentas('central')"><i class="ti ti-arrow-down"></i>Cargar más ventas</button>
       </div>
     </div>
   </div>
@@ -2010,7 +2034,7 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
     </div>
     <div class="sales-wrap">
       <div class="sales-hd">
-        <div class="shd-title"><i class="ti ti-truck-delivery"></i>Ventas a domicilio · entregadas (afectan a CDB)</div>
+        <div class="shd-title"><i class="ti ti-truck-delivery"></i>Ventas a domicilio · entregadas (afectan a Central)</div>
         <button class="btn-smb-load" onclick="loadVentasDomicilio(true)"><i class="ti ti-refresh"></i>Actualizar</button>
       </div>
       <div id="dom-sales-table-body"><div class="sales-empty">Presiona <b>Actualizar</b> para cargar las ventas a domicilio</div></div>
@@ -2025,8 +2049,8 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
     <div class="stats-month-bar" style="flex-wrap:wrap;gap:10px">
       <div class="smb-icon"><i class="ti ti-file-invoice"></i></div>
       <div class="fac-toggle" id="fac-sede-toggle">
+        <button class="active" data-sede="central" onclick="setFacSede('central')">Central</button>
         <button data-sede="exsal" onclick="setFacSede('exsal')">EXSAL</button>
-        <button class="active" data-sede="cdb" onclick="setFacSede('cdb')">CDB</button>
         <button data-sede="domicilio" onclick="setFacSede('domicilio')"><i class="ti ti-truck-delivery" style="font-size:13px"></i> Domicilio</button>
       </div>
       <label>Mes</label>
@@ -2041,7 +2065,7 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
     </div>
     <div class="sales-wrap">
       <div class="sales-hd">
-        <div class="shd-title"><i class="ti ti-file-invoice" id="fac-title-icon"></i><span id="fac-title-text">Facturas</span> · <span id="fac-sede-label">CDB</span></div>
+        <div class="shd-title"><i class="ti ti-file-invoice" id="fac-title-icon"></i><span id="fac-title-text">Facturas</span> · <span id="fac-sede-label">Central</span></div>
         <span class="list-count" id="fac-dom-hint" style="display:none;font-size:11.5px;color:var(--tm);font-weight:600">Pedidos con envío · se generan al entregar o con «Generar faltantes»</span>
       </div>
       <div style="padding:14px" id="fac-list-body"><div class="fac-empty">Selecciona una sede y un mes, luego presiona <b>Cargar</b>.</div></div>
@@ -2076,7 +2100,7 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
       <select class="filter-select" id="ped-filter-suc" onchange="renderPedidos()">
         <option value="">Todas las sucursales</option>
         <option value="exsal">EXSAL</option>
-        <option value="cdb">CDB</option>
+        <option value="central">Central</option>
       </select>
     </div>
 
@@ -2145,69 +2169,69 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
     </div>
   </div>
 
-  <!-- ═══ POS CDB ═══ -->
-  <div class="tab-content" id="tab-pos-cdb">
-    <div class="pos-phone-block" id="pos-phone-block-cdb">
+  <!-- ═══ POS CENTRAL ═══ -->
+  <div class="tab-content" id="tab-pos-central">
+    <div class="pos-phone-block" id="pos-phone-block-central">
       <div class="pos-phone-ico"><i class="ti ti-device-mobile"></i></div>
       <h3>No disponible en teléfono</h3>
-      <p>Caja CDB está diseñada para tablet o computadora. Ábrela desde un dispositivo más grande para vender.</p>
+      <p>Caja Central está diseñada para tablet o computadora. Ábrela desde un dispositivo más grande para vender.</p>
       <div class="pos-phone-hint"><i class="ti ti-device-tablet"></i> Usa tablet o escritorio</div>
     </div>
-    <div class="pos-shell" id="pos-shell-cdb">
-      <div class="pos-seller-chip" id="pos-seller-cdb">
+    <div class="pos-shell" id="pos-shell-central">
+      <div class="pos-seller-chip" id="pos-seller-central">
         <div class="pos-seller-ava"><i class="ti ti-user"></i></div>
-        <div class="pos-seller-txt"><div class="pos-seller-role">Vendedor</div><div class="pos-seller-name" id="pos-seller-name-cdb">—</div></div>
+        <div class="pos-seller-txt"><div class="pos-seller-role">Vendedor</div><div class="pos-seller-name" id="pos-seller-name-central">—</div></div>
       </div>
       <div class="pos-catalog">
         <div class="pos-cat-hd">
           <div class="pos-cat-title-row">
-            <div class="pos-cat-title"><i class="ti ti-shopping-bag"></i>Caja CDB <span>tablet</span></div>
+            <div class="pos-cat-title"><i class="ti ti-shopping-bag"></i>Caja Central <span>tablet</span></div>
           </div>
           <div class="pos-cat-tools">
-            <div class="search-wrap"><i class="ti ti-search"></i><input type="text" id="pos-search-cdb" placeholder="Buscar…" oninput="renderPosCatalog('cdb')"></div>
-            <select class="pos-cat-filter" id="pos-cat-cdb" onchange="renderPosCatalog('cdb')"><option value="">Todas</option></select>
+            <div class="search-wrap"><i class="ti ti-search"></i><input type="text" id="pos-search-central" placeholder="Buscar…" oninput="renderPosCatalog('central')"></div>
+            <select class="pos-cat-filter" id="pos-cat-central" onchange="renderPosCatalog('central')"><option value="">Todas</option></select>
           </div>
         </div>
         <div class="pos-grid-scroll">
-          <div class="pos-grid" id="pos-grid-cdb"></div>
+          <div class="pos-grid" id="pos-grid-central"></div>
         </div>
       </div>
-      <div class="pos-ticket" id="pos-ticket-cdb">
+      <div class="pos-ticket" id="pos-ticket-central">
         <div class="pos-ticket-hd">
           <div class="pos-ticket-title"><i class="ti ti-receipt-2"></i>Ventas abiertas</div>
-          <div class="pos-ticket-tabs" id="pos-tabs-cdb"></div>
+          <div class="pos-ticket-tabs" id="pos-tabs-central"></div>
         </div>
         <div class="pos-ticket-body">
-          <div class="pos-ticket-client"><input type="text" id="pos-cliente-cdb" maxlength="60" placeholder="Cliente (opcional)" oninput="onPosClienteInput('cdb')"></div>
+          <div class="pos-ticket-client"><input type="text" id="pos-cliente-central" maxlength="60" placeholder="Cliente (opcional)" oninput="onPosClienteInput('central')"></div>
           <div class="pos-ticket-disc">
             <label><i class="ti ti-discount-2"></i> Descuento de la venta</label>
-            <select id="pos-sale-disc-cdb" onchange="onPosSaleDiscountChange('cdb')"><option value="">Sin descuento</option></select>
+            <select id="pos-sale-disc-central" onchange="onPosSaleDiscountChange('central')"><option value="">Sin descuento</option></select>
           </div>
           <div class="pos-stamp">
             <div class="pos-stamp-label"><i class="ti ti-stamp"></i>Sumar sello a un cliente</div>
             <div class="pos-stamp-search">
-              <input type="text" id="pos-stamp-q-cdb" placeholder="Buscar por nombre o correo…" autocomplete="off" oninput="onPosStampSearch('cdb')" onfocus="onPosStampSearch('cdb')">
-              <div class="cart-stamp-results" id="pos-stamp-results-cdb"></div>
+              <input type="text" id="pos-stamp-q-central" placeholder="Buscar por nombre o correo…" autocomplete="off" oninput="onPosStampSearch('central')" onfocus="onPosStampSearch('central')">
+              <div class="cart-stamp-results" id="pos-stamp-results-central"></div>
             </div>
-            <div class="cart-stamp-chip" id="pos-stamp-chip-cdb">
+            <div class="cart-stamp-chip" id="pos-stamp-chip-central">
               <div class="cart-stamp-chip-info">
-                <div class="cart-stamp-chip-name" id="pos-stamp-chip-name-cdb">—</div>
-                <div class="cart-stamp-chip-meta" id="pos-stamp-chip-meta-cdb">—</div>
+                <div class="cart-stamp-chip-name" id="pos-stamp-chip-name-central">—</div>
+                <div class="cart-stamp-chip-meta" id="pos-stamp-chip-meta-central">—</div>
               </div>
-              <button type="button" class="cart-stamp-chip-clear" onclick="clearPosStamp('cdb')" title="Quitar"><i class="ti ti-x"></i></button>
+              <button type="button" class="cart-stamp-chip-clear" onclick="clearPosStamp('central')" title="Quitar"><i class="ti ti-x"></i></button>
             </div>
           </div>
-          <div id="pos-lines-cdb"></div>
+          <div id="pos-lines-central"></div>
         </div>
         <div class="pos-ticket-ft">
           <div class="pos-sums">
-            <div class="pos-sum-row"><span>Subtotal</span><span id="pos-sub-cdb">$0.00</span></div>
-            <div class="pos-sum-row"><span>Descuentos</span><span id="pos-disc-cdb">−$0.00</span></div>
-            <div class="pos-sum-row total"><span>Total</span><span class="pos-sum-val" id="pos-total-cdb">$0.00</span></div>
+            <div class="pos-sum-row"><span>Subtotal</span><span id="pos-sub-central">$0.00</span></div>
+            <div class="pos-sum-row"><span>Descuentos</span><span id="pos-disc-central">−$0.00</span></div>
+            <div class="pos-sum-row total"><span>Total</span><span class="pos-sum-val" id="pos-total-central">$0.00</span></div>
           </div>
           <div class="pos-ticket-actions">
-            <button class="pos-confirm" id="pos-confirm-cdb" onclick="confirmarVentaPos('cdb')" disabled><i class="ti ti-check"></i>Cobrar</button>
-            <button class="pos-clear" onclick="vaciarCarritoPos('cdb')" title="Vaciar"><i class="ti ti-trash"></i></button>
+            <button class="pos-confirm" id="pos-confirm-central" onclick="confirmarVentaPos('central')" disabled><i class="ti ti-check"></i>Cobrar</button>
+            <button class="pos-clear" onclick="vaciarCarritoPos('central')" title="Vaciar"><i class="ti ti-trash"></i></button>
           </div>
         </div>
       </div>
@@ -2545,7 +2569,7 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
         </div>
       </div>
       <div id="pm-total-warning" style="display:none;text-align:center;background:#fef3c7;border:1.5px solid #fde68a;border-radius:var(--rmd);padding:10px 14px;font-size:12.5px;color:#92400e;margin-bottom:6px">
-        <i class="ti ti-alert-triangle"></i> Para vender, abre el producto desde la pestaña EXSAL o CDB.
+        <i class="ti ti-alert-triangle"></i> Para vender, abre el producto desde la pestaña Central.
       </div>
       <div class="pm-discount-section" id="pm-discount-wrap">
         <div class="pm-discount-label"><i class="ti ti-ticket-off"></i>Descuento</div>
@@ -2623,9 +2647,8 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
         <div class="field"><label>Costo ($)</label><input type="number" id="edit-cost" min="0" step="0.01"></div>
         <div class="field"><label>Precio ($)</label><input type="number" id="edit-price" min="0" step="0.01"></div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:4px">
-        <div class="field"><label>Stock EXSAL</label><input type="number" id="edit-stock-exsal" min="0" step="1"></div>
-        <div class="field"><label>Stock CDB</label><input type="number" id="edit-stock-cdb" min="0" step="1"></div>
+      <div style="display:grid;grid-template-columns:1fr;gap:9px;margin-top:4px">
+        <div class="field"><label>Stock</label><input type="number" id="edit-stock" min="0" step="1"></div>
       </div>
       <div class="field" style="margin-top:4px">
         <label>Descuento en tienda (%)</label>
@@ -2930,9 +2953,140 @@ db.enablePersistence({ synchronizeTabs: true }).catch(e=>{
   else if(e.code==='unimplemented') console.warn('Persistence no soportada en este browser.');
 });
 
+
+// ── SUCURSAL CENTRAL (stock unificado) ──
+// Por ahora un solo stock real: productos.stock
+ // stockCdb / stockExsal se mantienen en 0 (reservados para cuando abran esas sedes).
+const SUC_CENTRAL='central';
+const PROXIMAMENTE_TABS=new Set(['inv-cdb','inv-exsal','stats-cdb','stats-exsal','pos-cdb','pos-exsal','ventas-cdb','ventas-exsal','facturas-exsal']);
+const PROX_LABELS={
+  'inv-cdb':'Inventario CDB',
+  'inv-exsal':'Inventario EXSAL',
+  'stats-cdb':'Estadísticas CDB',
+  'stats-exsal':'Estadísticas EXSAL',
+  'pos-cdb':'Caja CDB',
+  'pos-exsal':'Caja EXSAL',
+  'ventas-cdb':'Ventas CDB',
+  'ventas-exsal':'Ventas EXSAL',
+  'facturas-exsal':'Facturas EXSAL'
+};
+function emptyStatsBucket(){
+  return {ventas:0,costos:0,ingresos:0,unidadesVendidas:0,numeroVentas:0,ventasCreditos:0,pedidosEntregados:0,pedidosCancelados:0,pedidosPendientes:0,ingresosPedidos:0,costosPedidos:0,costosEnvio:0,comisionesStripe:0};
+}
+function normalizeSucursal(suc){
+  if(!suc) return SUC_CENTRAL;
+  if(suc==='cdb'||suc==='ColegioDonBosco') return SUC_CENTRAL;
+  if(suc==='domicilio'||suc==='udb') return SUC_CENTRAL; // afectan Central por ahora
+  return suc;
+}
+function statDocIdFor(suc){
+  // Por ahora TODA la operación contable vive en Central.
+  // ColegioExsal se conserva en Firestore pero no se escribe.
+  return 'Central';
+}
+function sucursalLabel(suc){
+  if(suc==='exsal') return 'EXSAL';
+  if(suc==='cdb') return 'CDB';
+  if(suc==='central') return 'Central';
+  if(suc==='domicilio') return 'Domicilio';
+  if(suc==='udb') return 'UDB';
+  return suc||'—';
+}
+function showProximamenteTab(name,btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const prox=document.getElementById('tab-proximamente');
+  if(prox) prox.classList.add('active');
+  const lbl=document.getElementById('prox-label');
+  const title=PROX_LABELS[name]||'Esta sección';
+  if(lbl) lbl.innerHTML='<b>'+title+'</b> todavía no está activa. Por ahora el stock y las operaciones viven en <b>Central</b>.';
+  try{ exitPosMode(); }catch(_){ }
+  if(window.matchMedia('(max-width:900px)').matches) closeSidebar();
+}
+
+async function migrateCollectionSucursal(colName, fromSuc, toSuc){
+  const snap=await db.collection(colName).where('sucursal','==',fromSuc).get();
+  if(snap.empty) return 0;
+  let n=0; let batch=db.batch(); let ops=0;
+  for(const doc of snap.docs){
+    batch.update(doc.ref,{sucursal:toSuc});
+    ops++; n++;
+    if(ops>=400){ await batch.commit(); batch=db.batch(); ops=0; }
+  }
+  if(ops) await batch.commit();
+  return n;
+}
+
+async function ensureCentralMigration(){
+  const metaRef=db.collection('estadisticas').doc('_meta');
+  try{
+    const metaSnap=await metaRef.get();
+    if(metaSnap.exists && metaSnap.data().migracionCentralV1) return;
+
+    // 1) Stats doc ColegioDonBosco → Central (no borra el viejo)
+    const oldRef=db.collection('estadisticas').doc('ColegioDonBosco');
+    const newRef=db.collection('estadisticas').doc('Central');
+    const [oldSnap,newSnap]=await Promise.all([oldRef.get(), newRef.get()]);
+    if(oldSnap.exists && !newSnap.exists){
+      await newRef.set(oldSnap.data());
+      console.log('Migración: estadisticas/Central creado desde ColegioDonBosco');
+    } else if(oldSnap.exists && newSnap.exists){
+      const o=oldSnap.data()||{}, n=newSnap.data()||{};
+      const oldN=Number(o['numero de ventas']||0), newN=Number(n['numero de ventas']||0);
+      const oldV=Number(o.ventas||0), newV=Number(n.ventas||0);
+      // Si Central quedó vacío (init prematuro) y el legacy sí tiene datos, copiar.
+      if((newN===0 && newV===0) && (oldN>0 || oldV>0)){
+        await newRef.set(o,{merge:true});
+        console.log('Migración: Central vacío rellenado desde ColegioDonBosco');
+      } else {
+        console.log('Migración: estadisticas/Central ya existía; se conserva.');
+      }
+    } else if(!oldSnap.exists && !newSnap.exists){
+      await newRef.set({ventas:0,costos:0,ingresos:0,'unidades vendidas':0,'numero de ventas':0});
+    }
+
+    // 2) Productos: stockCdb → stock; dejar stockCdb y stockExsal en 0
+    const prodSnap=await db.collection('productos').get();
+    let batch=db.batch(); let ops=0; let prodN=0;
+    for(const doc of prodSnap.docs){
+      const d=doc.data()||{};
+      if(d.eliminado) continue;
+      const hasStock=d.stock!==undefined && d.stock!==null && d.stock!=='';
+      const curStock=hasStock?Number(d.stock):NaN;
+      const fromCdb=Number(d.stockCdb)||0;
+      // Si ya hay campo stock, conservarlo; si no, tomar stockCdb
+      const nextStock=hasStock && !isNaN(curStock) ? Math.max(0, curStock) : fromCdb;
+      const patch={stock:nextStock||0, stockCdb:0, stockExsal:0, updatedAt:Date.now()};
+      const needsWrite=!hasStock || (Number(d.stock)||0)!==patch.stock || (Number(d.stockCdb)||0)!==0 || (Number(d.stockExsal)||0)!==0;
+      if(needsWrite){
+        batch.update(doc.ref, patch);
+        ops++; prodN++;
+        if(ops>=400){ await batch.commit(); batch=db.batch(); ops=0; }
+      }
+    }
+    if(ops) await batch.commit();
+    console.log('Migración productos → stock:', prodN);
+
+    // 3) Docs con sucursal:'cdb' → 'central' (no borra EXSAL)
+    const cols=['ventas','ventas-eliminadas','facturas','gastos','ingresos','estadisticas-historial','restock-historial'];
+    for(const col of cols){
+      try{
+        const n=await migrateCollectionSucursal(col,'cdb','central');
+        if(n) console.log('Migración',col,':',n,'docs cdb→central');
+      }catch(e){ console.warn('Migración',col,'omitida:',e&&e.message); }
+    }
+
+    await metaRef.set({migracionCentralV1:true, migracionCentralV1At:Date.now(), updatedAt:Date.now()},{merge:true});
+    console.log('Migración Central v1 completada');
+  }catch(e){
+    console.error('Error en ensureCentralMigration', e);
+  }
+}
+
 // ── ESTADO ──
 let products=[], sales=[], deletedSales=[], orders=[], descuentos=[], gastos=[], categorias=[], discountCodes=[], stampCards=[], creditos=[], calendarEvents=[];
-let sortAsc={exsal:false,cdb:false,total:false};
+let sortAsc={exsal:false,central:false,total:false};
 let activePid=null, activeSucursal=null;
 let unsubProd=null, unsubSales=null, unsubDeleted=null, unsubOrders=null, unsubRestock=null, unsubDescuentos=null, unsubGastos=null, unsubEstadisticas=null, unsubCategorias=null, unsubDiscountCodes=null, unsubStampCards=null, unsubCreditos=null, unsubCalendario=null;
 let restockHistory=[];
@@ -2943,12 +3097,12 @@ let calEditingId=null;
 let calSelectedColor='rojo';
 let calDayPickDate=null;
 // Estado de carga de ventas por mes (nuevo apartado ventas)
-let ventasLoaded={exsal:false,cdb:false};
-let ventasMesActual={exsal:'',cdb:''};
-let ventasPaginadas={exsal:[],cdb:[]};       // ventas cargadas hasta ahora (páginas acumuladas)
-let ventasShown={exsal:0,cdb:0};             // cuántas se muestran actualmente
-let ventasCursor={exsal:null,cdb:null};      // último doc de Firestore para startAfter()
-let ventasAllLoaded={exsal:false,cdb:false}; // true cuando no hay más páginas en Firestore
+let ventasLoaded={exsal:false,central:false};
+let ventasMesActual={exsal:'',central:''};
+let ventasPaginadas={exsal:[],central:[]};       // ventas cargadas hasta ahora (páginas acumuladas)
+let ventasShown={exsal:0,central:0};             // cuántas se muestran actualmente
+let ventasCursor={exsal:null,central:null};      // último doc de Firestore para startAfter()
+let ventasAllLoaded={exsal:false,central:false}; // true cuando no hay más páginas en Firestore
 const VENTAS_PAGE_SIZE=10;
 // Estado de "Ventas a domicilio" (lee de la colección pedidos: domicilio + entregados)
 let domLoaded=false, domLoading=false, domAllLoaded=false;
@@ -2988,7 +3142,7 @@ function cartSedeOf(){ return activeCart().sede; }
 function cartStampOf(){ return activeCart().stampCode; }
 function totalOpenCartItems(){ return carts.reduce((s,c)=>s+(c.items||[]).length,0); }
 // ── FACTURAS: carga paginada por mes y bajo demanda (sin onSnapshot) ──
-let facSede='cdb';
+let facSede='central';
 let facLoaded=false;
 let facMesActual='';
 let facPaginadas=[];
@@ -2996,14 +3150,14 @@ let facCursor=null;
 let facAllLoaded=false;
 const FACTURAS_PAGE_SIZE=10;
 // Estadisticas desde colección (acumulados)
-let estadisticasData={exsal:{ventas:0,costos:0,ingresos:0,unidadesVendidas:0,numeroVentas:0,ventasCreditos:0,pedidosEntregados:0,pedidosCancelados:0,pedidosPendientes:0,ingresosPedidos:0,costosPedidos:0,costosEnvio:0,comisionesStripe:0},cdb:{ventas:0,costos:0,ingresos:0,unidadesVendidas:0,numeroVentas:0,ventasCreditos:0,pedidosEntregados:0,pedidosCancelados:0,pedidosPendientes:0,ingresosPedidos:0,costosPedidos:0,costosEnvio:0,comisionesStripe:0}};
+let estadisticasData={exsal:emptyStatsBucket(),central:emptyStatsBucket(),cdb:emptyStatsBucket()};
 
 // ── PAGINACIÓN ──
 const PROD_PAGE_SIZE=20;
 const ORDERS_LIMIT=30;
 const RESTOCK_PAGE_SIZE=10;
 const DELETED_LIMIT=15;
-let prodPage={exsal:1,cdb:1,total:1};
+let prodPage={exsal:1,central:1,total:1};
 let ordersExtra=[],ordersLastVisible=null,ordersAllLoaded=false;
 let restockExtra=[],restockLastVisible=null,restockAllLoaded=false,restockLoading=false,restockLoaded=false;
 
@@ -3046,10 +3200,10 @@ function lockStats(){
   statsUnlocked=false;
   document.getElementById('btn-lock-stats').classList.remove('visible');
   const vb=document.getElementById('ventas-pin-badge');if(vb)vb.classList.remove('hidden');
-  const activeProtected=document.querySelector('.tab-content.active[id^="tab-stats-"],.tab-content.active[id^="tab-ventas-"],.tab-content.active#tab-facturas,.tab-content.active#tab-inv-creditos');
+  const activeProtected=document.querySelector('.tab-content.active[id^="tab-stats-"],.tab-content.active[id^="tab-ventas-"],.tab-content.active#tab-facturas,.tab-content.active#tab-inv-creditos,.tab-content.active#tab-proximamente');
   if(activeProtected){
-    const firstInvBtn=document.querySelector('.tab-btn');
-    doSwitchTab('inv-cdb',firstInvBtn);
+    const firstInvBtn=document.querySelector('.tab-btn[onclick*="inv-central"]')||document.querySelector('.tab-btn');
+    doSwitchTab('inv-central',firstInvBtn);
   }
   showToast('Estadísticas, ventas y créditos bloqueados','ti-lock');
 }
@@ -3121,7 +3275,7 @@ auth.onAuthStateChanged(async user=>{
     salesLastVisible=null;ordersLastVisible=null;restockLastVisible=null;
     salesAllLoaded=false;ordersAllLoaded=false;restockAllLoaded=false;
     restockHistory=[];restockLoaded=false;restockLoading=false;
-    prodPage={exsal:1,cdb:1,total:1};
+    prodPage={exsal:1,central:1,total:1};
     renderAllLists();updateAllInvStats();renderAllStats();renderAllDeletedSales();
     document.getElementById('auth-pass').value='';
     const btn=document.getElementById('btn-auth');
@@ -3153,9 +3307,10 @@ function buildMonthOptions(){
 
 // ── INICIALIZAR COLECCIÓN ESTADÍSTICAS (si no existe) ──
 async function ensureEstadisticasInit(){
+  // Central es la sede activa. ColegioExsal / ColegioDonBosco se conservan en Firestore
+  // (no se borran) pero ya no se usan operativamente.
   const docsToInit=[
-    {id:'ColegioExsal',data:{'ventas':2.10,'costos':5.33,'unidades vendidas':14,'numero de ventas':1}},
-    {id:'ColegioDonBosco',data:{'ventas':362.20,'costos':346.19,'unidades vendidas':1037,'numero de ventas':296}}
+    {id:'Central',data:{ventas:0,costos:0,ingresos:0,'unidades vendidas':0,'numero de ventas':0}}
   ];
   let anyCreated=false;
   for(const d of docsToInit){
@@ -3200,8 +3355,7 @@ async function checkMonthlyReset(){
 
     // Es un mes nuevo → archivar estadísticas actuales y resetear
     const docs=[
-      {id:'ColegioExsal',suc:'exsal'},
-      {id:'ColegioDonBosco',suc:'cdb'}
+      {id:'Central',suc:'central'}
     ];
 
     for(const d of docs){
@@ -3276,6 +3430,7 @@ async function checkMonthlyReset(){
 }
 
 // ── LISTENERS ──
+let inventoryBootGen=0;
 function startListeners(){
   // Evita listeners duplicados: onAuthStateChanged puede dispararse varias veces
   // (carga, refresco de token, reconexión). Sin esto se acumulan varios onSnapshot
@@ -3289,9 +3444,24 @@ function startListeners(){
   if(unsubDescuentos){unsubDescuentos();unsubDescuentos=null;}
   if(unsubGastos){unsubGastos();unsubGastos=null;}
   if(unsubEstadisticas){unsubEstadisticas();unsubEstadisticas=null;}
+  const bootGen=++inventoryBootGen;
+  setSave('saving','Migrando / sincronizando...');
+  (async()=>{
+    try{
+      // CRÍTICO: migrar ANTES de exponer productos/ventas.
+      await ensureCentralMigration();
+      await ensureEstadisticasInit();
+      await ensureSeedInversionInicial();
+    }catch(e){
+      console.warn('estadisticas/migración init:',e);
+    }
+    if(bootGen!==inventoryBootGen) return;
+    attachInventoryListeners();
+  })();
+}
+
+function attachInventoryListeners(){
   setSave('saving','Sincronizando...');
-  // Inicializar colección estadisticas si no existe
-  ensureEstadisticasInit().then(()=>ensureSeedInversionInicial()).catch(e=>console.warn('estadisticas init:',e));
   // Productos: sin límite, necesario para todo el inventario
   unsubProd=db.collection("productos").onSnapshot(snap=>{
     products=[];
@@ -3385,8 +3555,13 @@ function startListeners(){
   unsubEstadisticas=db.collection("estadisticas").onSnapshot(snap=>{
     snap.forEach(doc=>{
       const d=doc.data();
-      const key=doc.id==='ColegioExsal'?'exsal':doc.id==='ColegioDonBosco'?'cdb':null;
+      // Central es la sede activa. ColegioDonBosco se acepta solo como fallback pre-migración.
+      let key=null;
+      if(doc.id==='Central' || doc.id==='ColegioDonBosco') key='central';
+      else if(doc.id==='ColegioExsal') key='exsal';
       if(!key)return;
+      // Si ya tenemos Central y llega el legacy, no pisar Central con datos viejos
+      if(doc.id==='ColegioDonBosco' && estadisticasData.central && (estadisticasData.central.numeroVentas||estadisticasData.central.ventas)) return;
       estadisticasData[key]={
         ventas:d.ventas||0,
         costos:d.costos||0,
@@ -3403,8 +3578,7 @@ function startListeners(){
         comisionesStripe:d.comisionesStripe||0
       };
     });
-    renderEstadisticasKpis('exsal');
-    renderEstadisticasKpis('cdb');
+    renderEstadisticasKpis('central');
     renderPedidosKpis();
   },err=>console.error('Error estadisticas listener',err));
 
@@ -3445,11 +3619,27 @@ function showToast(msg,icon='ti-check'){
   t._t=setTimeout(()=>t.classList.remove('show'),2800);
 }
 function getStock(p,suc){
-  const exsal=p.stockExsal||0;
-  const cdb=p.stockCdb||0;
-  if(suc==='exsal') return exsal;
-  if(suc==='cdb')   return cdb;
-  return exsal+cdb;
+  // Stock unificado: productos.stock.
+  // Fallback a stockCdb solo si el doc aún no migró (evita stock 0 fantasma).
+  if(!p) return 0;
+  if(p.stock!==undefined && p.stock!==null && p.stock!==''){
+    const n=Number(p.stock);
+    return isNaN(n)?0:n;
+  }
+  const legacy=Number(p.stockCdb);
+  return isNaN(legacy)?0:legacy;
+}
+function unitCostOfPedidoItem(item){
+  if(!item) return 0;
+  if(typeof item.cost==='number') return item.cost;
+  const prod=products.find(p=>p.id===item.id || p.name===item.name || p.name===item.productName);
+  return prod?Number(prod.cost)||0:0;
+}
+function unitPriceOfPedidoItem(item){
+  if(!item) return 0;
+  if(typeof item.price==='number') return item.price;
+  const prod=products.find(p=>p.id===item.id || p.name===item.name || p.name===item.productName);
+  return prod?Number(prod.price)||0:0;
 }
 
 // ── TABS ──
@@ -3465,9 +3655,8 @@ function doSwitchTab(name,btn){
   if(name==='inv-calendario') startCalendarioListener();
   if(name==='facturas') updateFacSedeChrome();
   if(name==='inv-orden') renderOrdenList();
-  if(name==='pos-cdb'||name==='pos-exsal'){
-    const suc=name==='pos-cdb'?'cdb':'exsal';
-    enterPosMode(suc);
+  if(name==='pos-central'){
+    enterPosMode('central');
   } else {
     exitPosMode();
   }
@@ -3588,7 +3777,7 @@ function isPhoneViewport(){
   return Math.min(w,h) <= 580;
 }
 function refreshPosPhoneGate(){
-  const onPosTab=!!document.querySelector('#tab-pos-cdb.active,#tab-pos-exsal.active');
+  const onPosTab=!!document.querySelector('#tab-pos-central.active');
   if(!onPosTab){
     document.body.classList.remove('pos-phone-blocked');
     return;
@@ -3596,7 +3785,7 @@ function refreshPosPhoneGate(){
   const phone=isPhoneViewport();
   const blocked=document.body.classList.contains('pos-phone-blocked');
   const inPos=document.body.classList.contains('pos-mode');
-  const suc=document.getElementById('tab-pos-cdb')?.classList.contains('active')?'cdb':'exsal';
+  const suc='central';
   if(phone){
     if(inPos || !blocked){
       try{ posActiveSuc=null; }catch(_){}
@@ -3616,6 +3805,11 @@ function toggleSidebar(){
   document.getElementById('sidebar').classList.contains('open')?closeSidebar():openSidebar();
 }
 function switchTab(name,btn){
+  // Sucursales CDB / EXSAL aún no activas
+  if(PROXIMAMENTE_TABS.has(name)){
+    showProximamenteTab(name,btn);
+    return;
+  }
   if((name.startsWith('stats-')||name.startsWith('ventas-')||name==='facturas'||name==='inv-creditos')&&!statsUnlocked){
     pendingStatsTab={name,btn};
     const ov=document.getElementById('pin-overlay');
@@ -3630,33 +3824,24 @@ function switchTab(name,btn){
 
 // ── INVENTARIO STATS ──
 function updateAllInvStats(){
-  const exsalStock=products.reduce((s,p)=>s+getStock(p,'exsal'),0);
-  const exsalVenta=products.reduce((s,p)=>s+(p.price*getStock(p,'exsal')),0);
-  const exsalCosto=products.reduce((s,p)=>s+(p.cost*getStock(p,'exsal')),0);
-  document.getElementById('exsal-si-total').textContent=products.length;
-  document.getElementById('exsal-si-stock').textContent=exsalStock.toLocaleString('es');
-  document.getElementById('exsal-si-valor-venta').textContent=fmt(exsalVenta);
-  // exsal-si-valor fue eliminado de la UI de estadísticas
-
-  const cdbStock=products.reduce((s,p)=>s+getStock(p,'cdb'),0);
-  const cdbVenta=products.reduce((s,p)=>s+(p.price*getStock(p,'cdb')),0);
-  const cdbCosto=products.reduce((s,p)=>s+(p.cost*getStock(p,'cdb')),0);
-  document.getElementById('cdb-si-total').textContent=products.length;
-  document.getElementById('cdb-si-stock').textContent=cdbStock.toLocaleString('es');
-  document.getElementById('cdb-si-valor-venta').textContent=fmt(cdbVenta);
-  // cdb-si-valor fue eliminado de la UI de estadísticas
-
-  const totStock=exsalStock+cdbStock;
-  const totVenta=exsalVenta+cdbVenta;
-  document.getElementById('total-si-total').textContent=products.length;
-  document.getElementById('total-si-stock').textContent=totStock.toLocaleString('es');
-  document.getElementById('total-si-valor-venta').textContent=fmt(totVenta);
-
-  document.getElementById('header-badge').textContent=products.length+' prod.';
+  const stock=products.reduce((s,p)=>s+getStock(p,'central'),0);
+  const venta=products.reduce((s,p)=>s+(p.price*getStock(p,'central')),0);
+  const setTxt=(id,val)=>{const el=document.getElementById(id); if(el) el.textContent=val;};
+  setTxt('central-si-total', products.length);
+  setTxt('central-si-stock', stock.toLocaleString('es'));
+  setTxt('central-si-valor-venta', fmt(venta));
+  // EXSAL UI queda en Próximamente; si el DOM legacy existe, reflejar 0
+  setTxt('exsal-si-total', products.length);
+  setTxt('exsal-si-stock', '0');
+  setTxt('exsal-si-valor-venta', fmt(0));
+  setTxt('total-si-total', products.length);
+  setTxt('total-si-stock', stock.toLocaleString('es'));
+  setTxt('total-si-valor-venta', fmt(venta));
+  setTxt('header-badge', products.length+' prod.');
 }
 
 // ── LISTAS ──
-function renderAllLists(){renderList('exsal');renderList('cdb');renderList('total');}
+function renderAllLists(){renderList('central');renderList('total');}
 
 function searchList(suc){prodPage[suc]=1;renderList(suc);}
 
@@ -3668,7 +3853,10 @@ function toggleSort(suc){
 }
 
 function renderList(suc){
-  const q=document.getElementById(suc+'-search').value.toLowerCase().trim();
+  const searchEl=document.getElementById(suc+'-search');
+  const area0=document.getElementById(suc+'-list-area');
+  if(!searchEl||!area0) return;
+  const q=searchEl.value.toLowerCase().trim();
   let list=[...products];
 
   list.sort((a,b)=>{
@@ -3728,8 +3916,7 @@ function renderList(suc){
     const cardBg=stock===0?'background:#fff5f5;border-color:var(--r100)':'';
     let sucBadges='';
     if(suc==='total'){
-      sucBadges+=`<span class="badge badge-exsal">EXSAL: ${getStock(p,'exsal')}</span>`;
-      sucBadges+=`<span class="badge badge-cdb">CDB: ${getStock(p,'cdb')}</span>`;
+      sucBadges+=`<span class="badge badge-central">Stock: ${getStock(p,'central')}</span>`;
     }
     const descPct=parseDescuentoPct(p.descuentoPct);
     const descBadge=descPct>0?`<span class="badge badge-descuento-pct">−${descPct}%</span>`:'';
@@ -3796,7 +3983,7 @@ function previewEditImg(){
 }
 
 document.addEventListener('DOMContentLoaded',()=>{
-  ['exsal','cdb','total'].forEach(suc=>{
+  ['central','total'].forEach(suc=>{
     initGroupColorChips(suc);
     onGrpBuilderKindChange(suc);
   });
@@ -3836,7 +4023,7 @@ function emptyGroupBuilderState(){
 }
 const groupBuilderState={
   exsal:emptyGroupBuilderState(),
-  cdb:emptyGroupBuilderState(),
+  central:emptyGroupBuilderState(),
   total:emptyGroupBuilderState()
 };
 
@@ -3912,7 +4099,7 @@ function suggestVariantLabel(groupName, productName){
 }
 
 function renderAllGroupBuilders(){
-  ['exsal','cdb','total'].forEach(suc=>{
+  ['central','total'].forEach(suc=>{
     if(!document.getElementById(suc+'-group-panel')) return;
     const kind=getGrpBuilderKind(suc);
     if(kind==='color') onGrpColorModeChange(suc);
@@ -4356,11 +4543,9 @@ async function addProduct(suc){
   if(descuentoPct===null){err.textContent='Descuento inválido (0–100).';return;}
   err.textContent='';
 
-  const data={name,desc,cost,price,stockExsal:0,stockCdb:0,createdAt:Date.now(),updatedAt:Date.now()};
+  const data={name,desc,cost,price,stock:stock,stockExsal:0,stockCdb:0,createdAt:Date.now(),updatedAt:Date.now()};
   if(imageUrl) data.imageUrl=imageUrl;
   if(categoria) data.categoria=categoria;
-  if(suc==='exsal') data.stockExsal=stock;
-  else data.stockCdb=stock;
   const pines=leerPinesForm(suc+'-f');
   data.tienePines=pines.tienePines;
   data.pinesSoldados=pines.pinesSoldados;
@@ -4371,7 +4556,7 @@ async function addProduct(suc){
     batch.set(db.collection("productos").doc(),data);
     // Sumar costo inicial a estadisticas de la sede (solo si se marcó la casilla)
     if(stock>0&&affectCostos){
-      const statDocId=suc==='exsal'?'ColegioExsal':'ColegioDonBosco';
+      const statDocId=statDocIdFor(suc);
       batch.update(db.collection("estadisticas").doc(statDocId),{
         'costos':firebase.firestore.FieldValue.increment(+(cost*stock).toFixed(4))
       });
@@ -4382,7 +4567,7 @@ async function addProduct(suc){
     resetPinesForm(suc+'-f');
     previewImg(suc);
     document.getElementById(pre+'name').focus();
-    showToast('Producto agregado a '+suc.toUpperCase()+(stock>0&&!affectCostos?' (sin afectar costos)':''),'ti-circle-check');
+    showToast('Producto agregado a '+sucursalLabel(suc)+(stock>0&&!affectCostos?' (sin afectar costos)':''),'ti-circle-check');
   }catch(e){showToast('Error al guardar','ti-alert-circle');}
 }
 
@@ -4404,10 +4589,9 @@ async function addProductTotal(){
   if(descuentoPct===null){err.textContent='Descuento inválido (0–100).';return;}
   err.textContent='';
 
-  const data={name,desc,cost,price,stockExsal:0,stockCdb:0,createdAt:Date.now(),updatedAt:Date.now()};
+  const data={name,desc,cost,price,stock:stock,stockExsal:0,stockCdb:0,createdAt:Date.now(),updatedAt:Date.now()};
   if(imageUrl) data.imageUrl=imageUrl;
   if(categoria) data.categoria=categoria;
-  if(suc==='exsal'){data.stockExsal=stock;}else{data.stockCdb=stock;}
   const pines=leerPinesForm('total-f');
   data.tienePines=pines.tienePines;
   data.pinesSoldados=pines.pinesSoldados;
@@ -4418,7 +4602,7 @@ async function addProductTotal(){
     batch.set(db.collection("productos").doc(),data);
     // Sumar costo inicial a estadisticas de la sede (solo si se marcó la casilla)
     if(stock>0&&affectCostos){
-      const statDocId=suc==='exsal'?'ColegioExsal':'ColegioDonBosco';
+      const statDocId=statDocIdFor(suc);
       batch.update(db.collection("estadisticas").doc(statDocId),{
         'costos':firebase.firestore.FieldValue.increment(+(cost*stock).toFixed(4))
       });
@@ -4429,7 +4613,7 @@ async function addProductTotal(){
     resetPinesForm('total-f');
     previewImg('total');
     document.getElementById('total-f-name').focus();
-    showToast('Producto agregado a '+suc.toUpperCase()+(stock>0&&!affectCostos?' (sin afectar costos)':''),'ti-circle-check');
+    showToast('Producto agregado a '+sucursalLabel(suc)+(stock>0&&!affectCostos?' (sin afectar costos)':''),'ti-circle-check');
   }catch(e){showToast('Error al guardar','ti-alert-circle');}
 }
 
@@ -4496,7 +4680,7 @@ function renderTrash(){
   }
   cnt.textContent=trashProducts.length+' producto'+(trashProducts.length!==1?'s':'')+' eliminado'+(trashProducts.length!==1?'s':'');
   area.innerHTML=trashProducts.map(p=>{
-    const ex=p.stockExsal||0, cd=p.stockCdb||0;
+    const st=getStock(p,'central');
     return `<div class="product-card" style="opacity:.92">
       <div class="card-top">${p.imageUrl?`<img src="${esc(p.imageUrl)}" alt="" style="width:42px;height:42px;object-fit:contain;border-radius:6px;border:1px solid var(--b100);background:var(--b50);flex-shrink:0;margin-right:2px" onerror="this.style.display='none'">`:''}
       <div style="flex:1"><div class="card-name">${esc(p.name)}</div></div>
@@ -4504,7 +4688,7 @@ function renderTrash(){
         <button class="btn-icon" title="Restaurar" onclick="restoreProduct('${p.id}')"><i class="ti ti-arrow-back-up"></i></button>
         <button class="btn-icon btn-del-sm" title="Borrar definitivamente" onclick="purgeProduct('${p.id}')"><i class="ti ti-trash-x"></i></button>
       </div></div>
-      <div class="card-badges"><span class="badge badge-exsal">EXSAL: ${ex}</span><span class="badge badge-cdb">CDB: ${cd}</span><span class="badge badge-price">Precio ${fmt(p.price)}</span>${badgePinesHtml(p)}</div>
+      <div class="card-badges"><span class="badge badge-central">Stock: ${st}</span><span class="badge badge-price">Precio ${fmt(p.price)}</span>${badgePinesHtml(p)}</div>
     </div>`;
   }).join('');
 }
@@ -4815,7 +4999,7 @@ async function stripNamePrefixOnce(){
       });
       await batch.commit();
     }
-    ['exsal','cdb','total'].forEach(suc=>{if(typeof renderList==='function') try{renderList(suc);}catch(e){}});
+    ['central','total'].forEach(suc=>{if(typeof renderList==='function') try{renderList(suc);}catch(e){}});
     showToast(hits.length+' nombres corregidos','ti-eraser');
     if(err) err.textContent='';
   }catch(e){
@@ -4834,7 +5018,7 @@ function openPM(id,suc){
   document.getElementById('pm-cost-val').textContent=fmt(p.cost);
   document.getElementById('pm-price-val').innerHTML=fmtPriceWithDescuento(p.price,p.descuentoPct);
   document.getElementById('pm-stock-num').textContent=getStock(p,suc);
-  document.getElementById('pm-stock-sucursal-label').textContent=suc==='total'?'(Total)':suc==='exsal'?'· EXSAL':'· CDB';
+  document.getElementById('pm-stock-sucursal-label').textContent=suc==='total'?'(Total)':('· '+sucursalLabel(suc));
   document.getElementById('pm-sell-qty-display').textContent=0;
   document.getElementById('pm-confirm-qty').textContent=0;
   document.getElementById('pm-sell-label-mini').style.display='none';
@@ -4851,7 +5035,7 @@ function openPM(id,suc){
   if(p.imageUrl){imgEl.src=p.imageUrl;imgEl.style.display='block';}
   else{imgEl.style.display='none';}
   // En la pestaña "Total" no se puede vender (no hay sucursal concreta): ocultar venta.
-  const isTotal=suc!=='exsal'&&suc!=='cdb';
+  const isTotal=suc!=='central';
   document.getElementById('pm-total-warning').style.display=isTotal?'block':'none';
   document.getElementById('pm-stock-ctrl').style.display=isTotal?'none':'';
   document.getElementById('pm-discount-wrap').style.display=isTotal?'none':'';
@@ -5062,12 +5246,13 @@ function addToCart(){
   ensureCarts();
   const c=activeCart();
   const p=products.find(x=>x.id===activePid);if(!p)return;
+  if(activeSucursal==='cdb') activeSucursal='central';
   const suc=activeSucursal;
-  if(suc!=='exsal'&&suc!=='cdb'){showToast('Selecciona una sucursal (EXSAL o CDB) para vender','ti-alert-circle');return;}
+  if(suc!=='central'){showToast('Selecciona la sucursal Central para vender','ti-alert-circle');return;}
   const qty=parseInt(document.getElementById('pm-sell-qty-display').textContent)||0;
   if(isNaN(qty)||qty<=0){showToast('Selecciona al menos 1 unidad','ti-alert-circle');return;}
   if(c.items.length&&c.sede&&c.sede!==suc){
-    showToast('Esta venta es de '+(c.sede==='exsal'?'EXSAL':'CDB')+'. Ábrela otra o confírmala antes de cambiar de sede.','ti-alert-circle');
+    showToast('Esta venta es de '+(sucursalLabel(c.sede))+'. Ábrela otra o confírmala antes de cambiar de sede.','ti-alert-circle');
     return;
   }
   // Descuento de línea del modal (tiene prioridad sobre el global)
@@ -5111,7 +5296,7 @@ function renderCart(){
   document.getElementById('cart-confirm-count').textContent=n;
   document.getElementById('cart-total').textContent=fmt(total);
   document.getElementById('cart-confirm-btn').disabled=n===0;
-  document.getElementById('cart-sede-label').textContent=c.sede==='exsal'?'· EXSAL':c.sede==='cdb'?'· CDB':'';
+  document.getElementById('cart-sede-label').textContent=c.sede?'· '+sucursalLabel(c.sede):'';
   renderCartTabs();
   populateCartSaleDiscountSelect();
   if(!n){
@@ -5237,7 +5422,8 @@ async function confirmarVenta(){
   const cartSede=c.sede;
   const cartStampCode=c.stampCode;
   if(!cart.length){showToast('La venta está vacía','ti-alert-circle');return;}
-  if(cartSede!=='exsal'&&cartSede!=='cdb'){showToast('Sede inválida','ti-alert-circle');return;}
+  if(cartSede==='cdb'){ c.sede='central'; }
+  if(c.sede!=='central'){showToast('Sede inválida','ti-alert-circle');return;}
   const btn=document.getElementById('cart-confirm-btn');
   if(btn) btn.disabled=true;
   const posBtn=posActiveSuc?document.getElementById('pos-confirm-'+posActiveSuc):null;
@@ -5253,9 +5439,9 @@ async function confirmarVenta(){
   const stampNombre=stampCard?(stampCard.nombre||''):'';
   const stampEmail=stampCard?(stampCard.email||''):'';
   if(stampCard && !cliente && stampNombre) cliente=stampNombre;
-  const suc=cartSede;
-  const statDocId=suc==='exsal'?'ColegioExsal':'ColegioDonBosco';
-  const stockField=suc==='exsal'?'stockExsal':'stockCdb';
+  const suc=c.sede;
+  const statDocId=statDocIdFor(suc);
+  const stockField='stock';
   const ts=Date.now();
   const mes=getMonthKey();
   const fecha=new Date().toLocaleDateString('es');
@@ -5494,7 +5680,7 @@ function sellerDisplayName(){
 }
 function updatePosSellerChips(){
   const name=sellerDisplayName();
-  ['cdb','exsal'].forEach(suc=>{
+  ['central'].forEach(suc=>{
     const el=document.getElementById('pos-seller-name-'+suc);
     if(el) el.textContent=name;
   });
@@ -5638,7 +5824,7 @@ function posCardSetQty(pid,suc,newQty){
   const c=activeCart();
   const p=products.find(x=>x.id===pid); if(!p) return;
   if(c.sede && c.sede!==suc){
-    showToast('Esta venta es de '+(c.sede==='exsal'?'EXSAL':'CDB'),'ti-alert-circle');
+    showToast('Esta venta es de '+sucursalLabel(c.sede),'ti-alert-circle');
     renderPosCatalog(suc);
     return;
   }
@@ -5682,7 +5868,7 @@ function openPosDesc(pid,suc){
   document.getElementById('pos-desc-name').textContent=p.name||'Producto';
   document.getElementById('pos-desc-price').textContent=fmt(p.price);
   const stock=getStock(p,suc);
-  document.getElementById('pos-desc-stock').textContent=stock>0?(stock+' en stock · '+(suc==='exsal'?'EXSAL':'CDB')):'Sin stock en '+(suc==='exsal'?'EXSAL':'CDB');
+  document.getElementById('pos-desc-stock').textContent=stock>0?(stock+' en stock · '+sucursalLabel(suc)):'Sin stock en '+sucursalLabel(suc);
   const media=document.getElementById('pos-desc-media');
   if(p.imageUrl){
     media.innerHTML=`<img class="pos-desc-img" src="${esc(p.imageUrl)}" alt="" onerror="this.style.display='none'">`;
@@ -5763,7 +5949,7 @@ function renderPosTabs(suc){
     const n=(c.items||[]).length;
     const active=c.id===activeCartId?' active':'';
     const label=c.cliente?String(c.cliente).slice(0,12):(c.label||('Venta '+(i+1)));
-    const sedeMark=c.sede&&c.sede!==suc?' · '+(c.sede==='exsal'?'EX':'CDB'):'';
+    const sedeMark=c.sede&&c.sede!==suc?' · '+sucursalLabel(c.sede):'';
     return `<button type="button" class="pos-ticket-tab${active}" onclick="switchPosCart('${c.id}','${suc}')">${esc(label)}${n?` · ${n}`:''}${sedeMark}</button>`;
   }).join('')+`<button type="button" class="pos-ticket-tab pos-ticket-tab-add" onclick="addNewPosCart('${suc}')" title="Nueva venta"><i class="ti ti-plus"></i></button>`;
 }
@@ -5945,6 +6131,7 @@ async function confirmarVentaPos(suc){
 function facSedeLabel(suc){
   if(suc==='exsal') return 'EXSAL';
   if(suc==='cdb') return 'CDB';
+  if(suc==='central') return 'Central';
   if(suc==='domicilio') return 'Domicilio';
   return '—';
 }
@@ -5972,7 +6159,13 @@ function updateFacSedeChrome(){
 }
 
 function setFacSede(suc){
-  if(suc!=='exsal'&&suc!=='cdb'&&suc!=='domicilio') return;
+  if(suc==='exsal'||suc==='cdb'){
+    // Facturas de sucursales aún no activas
+    const btn=[...document.querySelectorAll('.tab-btn')].find(b=>(b.getAttribute('onclick')||'').includes("facturas-exsal")||(b.getAttribute('onclick')||'').includes("setFacSede('exsal')"));
+    showProximamenteTab(suc==='exsal'?'facturas-exsal':'stats-cdb', btn||null);
+    return;
+  }
+  if(suc!=='central'&&suc!=='domicilio') return;
   if(suc===facSede){
     updateFacSedeChrome();
     return;
@@ -6003,6 +6196,10 @@ function setFacStatus(state,extra){
 }
 
 async function loadFacturasMes(){
+  if(facSede==='central'){
+    const mk=facMesActual||((document.getElementById('fac-month-select')||{}).value)||'';
+    if(mk) await ensureLegacySucMigrated('facturas', mk);
+  }
   const sel=document.getElementById('fac-month-select');
   const monthKey=sel?sel.value:getMonthKey();
   if(!monthKey)return;
@@ -6420,7 +6617,7 @@ function htmlAvisoEquipoPedido(order, orderId){
   const o=order||{};
   const sucLabel=o.tipoEntrega==='domicilio'
     ? 'Envío a domicilio'
-    : (o.sucursal==='cdb'?'Colegio Don Bosco':o.sucursal==='udb'?'Universidad Don Bosco':o.sucursal==='exsal'?'EXSAL':'Retiro en sucursal');
+    : ((o.sucursal==='central'||o.sucursal==='cdb')?'Central':o.sucursal==='udb'?'Universidad Don Bosco':o.sucursal==='exsal'?'EXSAL':'Retiro en sucursal');
   const pagadoTarjeta=o.metodoPago==='tarjeta';
   const rows=(o.items||[]).map(i=>{
     const price=Number(i.price)||0;
@@ -6963,8 +7160,7 @@ function openEditModal(){
   document.getElementById('edit-imageurl').value=p.imageUrl||'';
   document.getElementById('edit-cost').value=p.cost;
   document.getElementById('edit-price').value=p.price;
-  document.getElementById('edit-stock-exsal').value=getStock(p,'exsal');
-  document.getElementById('edit-stock-cdb').value=getStock(p,'cdb');
+  document.getElementById('edit-stock').value=getStock(p,'central');
   const editDescEl=document.getElementById('edit-descuento');
   if(editDescEl){
     const pct=parseDescuentoPct(p.descuentoPct);
@@ -7030,8 +7226,7 @@ async function saveEdit(){
   const imageUrl=document.getElementById('edit-imageurl').value.trim();
   const cost=parseFloat(document.getElementById('edit-cost').value);
   const price=parseFloat(document.getElementById('edit-price').value);
-  const stockExsal=parseInt(document.getElementById('edit-stock-exsal').value);
-  const stockCdb=parseInt(document.getElementById('edit-stock-cdb').value);
+  const stock=parseInt(document.getElementById('edit-stock').value);
   const descuentoPct=parseDescuentoPct((document.getElementById('edit-descuento')||{value:''}).value);
   const categoria=(document.getElementById('edit-cat')||{value:''}).value;
   const ordenRaw=(document.getElementById('edit-orden')||{value:''}).value;
@@ -7040,8 +7235,7 @@ async function saveEdit(){
   if(!name){err.textContent='El nombre es obligatorio.';return;}
   if(isNaN(cost)||cost<0){err.textContent='Costo inválido.';return;}
   if(isNaN(price)||price<0){err.textContent='Precio inválido.';return;}
-  if(isNaN(stockExsal)||stockExsal<0){err.textContent='Stock EXSAL inválido.';return;}
-  if(isNaN(stockCdb)||stockCdb<0){err.textContent='Stock CDB inválido.';return;}
+  if(isNaN(stock)||stock<0){err.textContent='Stock inválido.';return;}
   if(descuentoPct===null){err.textContent='Descuento inválido (0–100).';return;}
   let orden=null;
   if(ordenRaw!==''){ orden=parseInt(ordenRaw); if(isNaN(orden)||orden<0){err.textContent='Orden inválido (usa un número ≥ 0 o déjalo vacío).';return;} }
@@ -7050,7 +7244,7 @@ async function saveEdit(){
   const oldProd=products.find(x=>x.id===activePid);
   const oldCost=oldProd?oldProd.cost:cost;
 
-  const updateData={name,desc,cost,price,stockExsal,stockCdb,updatedAt:Date.now()};
+  const updateData={name,desc,cost,price,stock,stockExsal:0,stockCdb:0,updatedAt:Date.now()};
   const pinesEdit=leerPinesForm('edit');
   updateData.tienePines=pinesEdit.tienePines;
   updateData.pinesSoldados=pinesEdit.pinesSoldados;
@@ -7151,18 +7345,11 @@ async function saveEdit(){
     // Pensado para registrar el costo de unidades nuevas cuando el stock
     // partía de 0 (entradas que no pasan por el flujo de restock).
     if(affectCostos&&oldProd){
-      const oldStockExsal=getStock(oldProd,'exsal');
-      const oldStockCdb=getStock(oldProd,'cdb');
-      const diffExsal=+((stockExsal-oldStockExsal)*cost).toFixed(4);
-      const diffCdb=+((stockCdb-oldStockCdb)*cost).toFixed(4);
-      if(diffExsal!==0){
-        batch.update(db.collection("estadisticas").doc('ColegioExsal'),{
-          'costos':firebase.firestore.FieldValue.increment(diffExsal)
-        });
-      }
-      if(diffCdb!==0){
-        batch.update(db.collection("estadisticas").doc('ColegioDonBosco'),{
-          'costos':firebase.firestore.FieldValue.increment(diffCdb)
+      const oldStock=getStock(oldProd,'central');
+      const diff=+((stock-oldStock)*cost).toFixed(4);
+      if(diff!==0){
+        batch.update(db.collection("estadisticas").doc('Central'),{
+          'costos':firebase.firestore.FieldValue.increment(diff)
         });
       }
     }
@@ -7172,7 +7359,7 @@ async function saveEdit(){
     document.getElementById('pm-desc').textContent=desc;
     document.getElementById('pm-cost-val').textContent=fmt(cost);
     document.getElementById('pm-price-val').innerHTML=fmtPriceWithDescuento(price,descuentoPct);
-    const s=activeSucursal==='exsal'?stockExsal:activeSucursal==='cdb'?stockCdb:stockExsal+stockCdb;
+    const s=stock;
     document.getElementById('pm-stock-num').textContent=s;
     renderPmPines(Object.assign({}, oldProd||{}, updateData, {id:activePid}));
     // Reset checkbox
@@ -7188,7 +7375,7 @@ document.getElementById('edit-overlay').addEventListener('click',e=>{if(e.target
 // Estos tres viven en campos separados (costos, costosEnvio, comisionesStripe) y NO se solapan,
 // por eso se suman aquí para el total. La ganancia usa ese mismo total.
 function renderEstadisticasKpis(suc){
-  const d=estadisticasData[suc];
+  const d=estadisticasData[suc]||emptyStatsBucket();
   const costosBase=d.costos||0;
   const envio=d.costosEnvio||0;
   const comision=d.comisionesStripe||0;
@@ -7196,10 +7383,10 @@ function renderEstadisticasKpis(suc){
   const costosTotal=+(costosBase+envio+comision).toFixed(2);
   // Ganancia Real = ventas + ingresos (donaciones/inversiones) − costos totales
   const ganancia=+( (d.ventas||0) + ingresos - costosTotal ).toFixed(2);
-  document.getElementById(suc+'-stat-ventas').textContent=fmt(d.ventas);
-  const ingEl=document.getElementById(suc+'-stat-ingresos');
-  if(ingEl) ingEl.textContent=fmt(ingresos);
-  document.getElementById(suc+'-stat-costos').textContent=fmt(costosTotal);
+  const setTxt=(id,val)=>{const el=document.getElementById(id); if(el) el.textContent=val;};
+  setTxt(suc+'-stat-ventas', fmt(d.ventas));
+  setTxt(suc+'-stat-ingresos', fmt(ingresos));
+  setTxt(suc+'-stat-costos', fmt(costosTotal));
   const breakEl=document.getElementById(suc+'-stat-costos-break');
   if(breakEl){
     const rows=[`<div class="fcb-row"><span>Costos (inventario)</span><b>${fmt(costosBase)}</b></div>`];
@@ -7208,17 +7395,17 @@ function renderEstadisticasKpis(suc){
     breakEl.innerHTML=rows.join('');
   }
   const gEl=document.getElementById(suc+'-stat-ganancia');
-  gEl.textContent=fmt(ganancia);
-  gEl.style.color=ganancia>=0?'var(--g600)':'var(--r600)';
-  document.getElementById(suc+'-stat-units').textContent=d.unidadesVendidas.toLocaleString('es');
-  document.getElementById(suc+'-stat-numventas').textContent=d.numeroVentas.toLocaleString('es');
-  const vcEl=document.getElementById(suc+'-stat-ventascreditos');
-  if(vcEl) vcEl.textContent=fmt(d.ventasCreditos||0);
+  if(gEl){
+    gEl.textContent=fmt(ganancia);
+    gEl.style.color=ganancia>=0?'var(--g600)':'var(--r600)';
+  }
+  setTxt(suc+'-stat-units', (d.unidadesVendidas||0).toLocaleString('es'));
+  setTxt(suc+'-stat-numventas', (d.numeroVentas||0).toLocaleString('es'));
+  setTxt(suc+'-stat-ventascreditos', fmt(d.ventasCreditos||0));
 }
 
 function renderAllStats(){
-  renderEstadisticasKpis('exsal');
-  renderEstadisticasKpis('cdb');
+  renderEstadisticasKpis('central');
   renderPedidos();
 }
 
@@ -7228,12 +7415,23 @@ async function loadHistorialMensual(suc){
   if(!bodyEl)return;
   bodyEl.innerHTML=`<div style="padding:20px;text-align:center;color:var(--tm)"><i class="ti ti-loader" style="font-size:20px;animation:spin .7s linear infinite"></i><div style="margin-top:8px;font-size:13px">Cargando historial...</div></div>`;
   try{
-    const snap=await db.collection('estadisticas-historial')
-      .where('sucursal','==',suc)
-      .orderBy('archivedAt','desc')
-      .get();
-    const docs=[];
-    snap.forEach(doc=>docs.push({id:doc.id,...doc.data()}));
+    let docs=[];
+    if(suc==='central'){
+      const [snapA,snapB]=await Promise.all([
+        db.collection('estadisticas-historial').where('sucursal','==','central').orderBy('archivedAt','desc').get(),
+        db.collection('estadisticas-historial').where('sucursal','==','cdb').orderBy('archivedAt','desc').get()
+      ]);
+      const seen=new Set();
+      snapA.forEach(doc=>{seen.add(doc.id);docs.push({id:doc.id,...doc.data()});});
+      snapB.forEach(doc=>{if(!seen.has(doc.id)) docs.push({id:doc.id,...doc.data()});});
+      docs.sort((a,b)=>(b.archivedAt||0)-(a.archivedAt||0));
+    } else {
+      const snap=await db.collection('estadisticas-historial')
+        .where('sucursal','==',suc)
+        .orderBy('archivedAt','desc')
+        .get();
+      snap.forEach(doc=>docs.push({id:doc.id,...doc.data()}));
+    }
     if(!docs.length){
       bodyEl.innerHTML=`<div class="mensual-empty"><i class="ti ti-calendar-off"></i><span>No hay meses archivados aún para ${suc.toUpperCase()}</span></div>`;
       return;
@@ -7291,8 +7489,8 @@ async function loadHistorialMensual(suc){
 
 // ── GASTOS ──
 // Cache local de gastos por sede (se llena cuando el usuario carga el mes)
-const gastosCache={exsal:[],cdb:[]};
-const gastosMesCargado={exsal:null,cdb:null};
+const gastosCache={exsal:[],central:[]};
+const gastosMesCargado={exsal:null,central:null};
 
 function renderGastosList(suc,mes){
   const listEl=document.getElementById(suc+'-gastos-list');
@@ -7333,7 +7531,7 @@ async function addGasto(suc){
   // Tomar mes del selector de gastos de la sede
   const sel=document.getElementById(suc+'-gastos-month-select');
   const mes=sel?sel.value:getMonthKey();
-  const statDocId=suc==='exsal'?'ColegioExsal':'ColegioDonBosco';
+  const statDocId=statDocIdFor(suc);
 
   try{
     const newRef=db.collection('gastos').doc();
@@ -7366,7 +7564,7 @@ async function addGasto(suc){
 
 async function deleteGasto(id,suc,mes,monto){
   if(!confirm('¿Eliminar este gasto? Se restará de los costos acumulados.'))return;
-  const statDocId=suc==='exsal'?'ColegioExsal':'ColegioDonBosco';
+  const statDocId=statDocIdFor(suc);
   try{
     const batch=db.batch();
     batch.delete(db.collection('gastos').doc(id));
@@ -7391,6 +7589,7 @@ async function loadGastosMes(suc,mes){
   if(!listEl)return;
 
   try{
+    if(suc==='central') await ensureLegacySucMigrated('gastos', mes);
     const snap=await db.collection('gastos').where('mes','==',mes).where('sucursal','==',suc).get();
     const gs=[];
     snap.forEach(doc=>gs.push({id:doc.id,...doc.data()}));
@@ -7406,8 +7605,8 @@ async function loadGastosMes(suc,mes){
 // Espejo de GASTOS: colección propia 'ingresos' + campo 'ingresos' en estadisticas/{sede}.
 // Cada ingreso suma a estadisticas.ingresos (igual que gastos suma a costos), y la Ganancia
 // Real = ventas + ingresos − costos. Todo organizado por mes.
-const ingresosCache={exsal:[],cdb:[]};
-const ingresosMesCargado={exsal:null,cdb:null};
+const ingresosCache={exsal:[],central:[]};
+const ingresosMesCargado={exsal:null,central:null};
 
 function tipoIngresoLabel(t){return t==='inversion'?'Inversión':'Donación';}
 
@@ -7453,7 +7652,7 @@ async function addIngreso(suc){
 
   const sel=document.getElementById(suc+'-ingresos-month-select');
   const mes=sel?sel.value:getMonthKey();
-  const statDocId=suc==='exsal'?'ColegioExsal':'ColegioDonBosco';
+  const statDocId=statDocIdFor(suc);
 
   try{
     const newRef=db.collection('ingresos').doc();
@@ -7486,7 +7685,7 @@ async function addIngreso(suc){
 
 async function deleteIngreso(id,suc,mes,monto){
   if(!confirm('¿Eliminar este ingreso? Se restará de los ingresos acumulados.'))return;
-  const statDocId=suc==='exsal'?'ColegioExsal':'ColegioDonBosco';
+  const statDocId=statDocIdFor(suc);
   try{
     const batch=db.batch();
     batch.delete(db.collection('ingresos').doc(id));
@@ -7507,6 +7706,7 @@ async function loadIngresosMes(suc,mes){
   const listEl=document.getElementById(suc+'-ingresos-list');
   if(!listEl)return;
   try{
+    if(suc==='central') await ensureLegacySucMigrated('ingresos', mes);
     const snap=await db.collection('ingresos').where('mes','==',mes).where('sucursal','==',suc).get();
     const items=[];
     snap.forEach(doc=>items.push({id:doc.id,...doc.data()}));
@@ -7521,7 +7721,7 @@ function populateIngresosMonthSelectors(){
   const keys=buildMonthOptions();
   const now=getMonthKey();
   const opts=keys.map(k=>`<option value="${k}">${monthKeyToLabel(k)}</option>`).join('');
-  ['exsal','cdb'].forEach(suc=>{
+  ['central'].forEach(suc=>{
     const sel=document.getElementById(suc+'-ingresos-month-select');
     if(!sel)return;
     sel.innerHTML=opts;
@@ -7549,22 +7749,26 @@ async function ensureSeedInversionInicial(){
       nombre:'Inversión inicial',
       tipo:'inversion',
       monto:SEED_INVERSION_MONTO,
-      sucursal:'cdb',
+      sucursal:'central',
       mes:BIRTH_MONTH,
       timestamp:Date.now(),
       date:new Date().toLocaleDateString('es'),
       seed:true
     },{merge:true});
 
-    // 2) Parchear el snapshot de historial de CDB para ese mes (set fijo, no increment)
-    const histSnap=await db.collection('estadisticas-historial')
-      .where('sucursal','==','cdb').where('mes','==',BIRTH_MONTH).get();
+    // 2) Parchear el snapshot de historial para ese mes (set fijo, no increment)
+    let histSnap=await db.collection('estadisticas-historial')
+      .where('sucursal','==','central').where('mes','==',BIRTH_MONTH).get();
+    if(histSnap.empty){
+      histSnap=await db.collection('estadisticas-historial')
+        .where('sucursal','==','cdb').where('mes','==',BIRTH_MONTH).get();
+    }
     if(!histSnap.empty){
       const batch=db.batch();
-      histSnap.forEach(doc=>batch.update(doc.ref,{ingresos:SEED_INVERSION_MONTO}));
+      histSnap.forEach(doc=>batch.update(doc.ref,{ingresos:SEED_INVERSION_MONTO, sucursal:'central'}));
       await batch.commit();
     } else {
-      console.warn('Seed: no se encontró historial CDB para',BIRTH_MONTH,'— el ingreso quedó en la colección, pero el mes aún no estaba archivado.');
+      console.warn('Seed: no se encontró historial Central/CDB para',BIRTH_MONTH,'— el ingreso quedó en la colección, pero el mes aún no estaba archivado.');
     }
 
     await metaRef.set({seedInversionCdbDone:true,updatedAt:Date.now()},{merge:true});
@@ -7576,14 +7780,14 @@ function populateVentasMonthSelectors(){
   const keys=buildMonthOptions();
   const now=getMonthKey();
   const opts=keys.map(k=>`<option value="${k}">${monthKeyToLabel(k)}</option>`).join('');
-  ['exsal','cdb'].forEach(suc=>{
+  ['central'].forEach(suc=>{
     const sel=document.getElementById('ventas-'+suc+'-month-select');
     if(!sel)return;
     sel.innerHTML=opts;
     sel.value=now;
   });
   // Top10 month selectors in estadisticas tabs
-  ['exsal','cdb'].forEach(suc=>{
+  ['central'].forEach(suc=>{
     const sel=document.getElementById(suc+'-top10-month');
     if(!sel)return;
     sel.innerHTML=opts;
@@ -7598,7 +7802,7 @@ function populateGastosMonthSelectors(){
   const keys=buildMonthOptions();
   const now=getMonthKey();
   const opts=keys.map(k=>`<option value="${k}">${monthKeyToLabel(k)}</option>`).join('');
-  ['exsal','cdb'].forEach(suc=>{
+  ['central'].forEach(suc=>{
     const sel=document.getElementById(suc+'-gastos-month-select');
     if(!sel)return;
     sel.innerHTML=opts;
@@ -7624,6 +7828,23 @@ function setVentasStatus(suc,state,extra){
   else{dot.className='smb-dot';dot.style.background='';txt.textContent='Selecciona un mes';}
 }
 
+async function ensureLegacySucMigrated(colName, monthKey){
+  // Red de seguridad: docs cdb que no migraron → central
+  try{
+    let q=db.collection(colName).where('sucursal','==','cdb');
+    if(monthKey) q=q.where('mes','==',monthKey);
+    const snap=await q.limit(400).get();
+    if(snap.empty) return 0;
+    const batch=db.batch();
+    snap.forEach(doc=>batch.update(doc.ref,{sucursal:'central'}));
+    await batch.commit();
+    return snap.size;
+  }catch(e){
+    console.warn('ensureLegacySucMigrated',colName,e);
+    return 0;
+  }
+}
+
 async function loadVentasMes(suc){
   const sel=document.getElementById('ventas-'+suc+'-month-select');
   const monthKey=sel?sel.value:getMonthKey();
@@ -7637,6 +7858,7 @@ async function loadVentasMes(suc){
   ventasMesActual[suc]=monthKey;
   ventasLoaded[suc]=false;
   try{
+    if(suc==='central') await ensureLegacySucMigrated('ventas', monthKey);
     const q=db.collection('ventas')
       .where('mes','==',monthKey)
       .where('sucursal','==',suc)
@@ -7662,7 +7884,7 @@ async function loadVentasMes(suc){
 }
 
 function renderVentasTable(suc,append){
-  const pfx=suc==='exsal'?'exsal':'cdb';
+  const pfx=suc==='exsal'?'exsal':'central';
   const body=document.getElementById(pfx+'-sales-table-body');
   const loadMoreRow=document.getElementById(pfx+'-sales-load-more-row');
   const allVentas=ventasPaginadas[suc];
@@ -7840,7 +8062,7 @@ function renderVentasDomicilio(){
 
 // ── TOP 10 BAJO DEMANDA ──
 // Cache del Top10 para evitar re-queries innecesarias
-const top10Cache={exsal:{},cdb:{}};
+const top10Cache={exsal:{},central:{}};
 
 async function loadTop10(suc){
   const sel=document.getElementById(suc+'-top10-month');
@@ -7896,7 +8118,7 @@ async function loadTop10(suc){
 }
 
 // ── SELECCIÓN PARA FACTURA ──
-let selectedSales={exsal:new Set(),cdb:new Set(),total:new Set()};
+let selectedSales={exsal:new Set(),central:new Set(),total:new Set()};
 
 function toggleSaleSelect(id,suc,cb){
   if(cb.checked) selectedSales[suc].add(id);
@@ -7918,15 +8140,14 @@ function deselectAll(suc){
 }
 
 function renderAllDeletedSales(){
-  renderDeletedSales('exsal');
-  renderDeletedSales('cdb');
+  renderDeletedSales('central');
 }
 
 function renderDeletedSales(suc){
   const pfx=suc==='total'?'tot':suc;
   const wrap=document.getElementById(pfx+'-deleted-sales-wrap');
   const body=document.getElementById(pfx+'-deleted-sales-table-body');
-  const filtered=suc==='total'?deletedSales:deletedSales.filter(v=>(v.sucursal||'exsal')===suc);
+  const filtered=suc==='total'?deletedSales:deletedSales.filter(v=>normalizeSucursal(v.sucursal||'central')===suc);
   if(!filtered.length){wrap.style.display='none';return;}
   wrap.style.display='block';
   const showSuc=suc==='total';
@@ -7934,8 +8155,8 @@ function renderDeletedSales(suc){
     filtered.map(v=>{
       const g=+(v.total-v.costTotal).toFixed(2);
       const seller=v.seller?v.seller.split('@')[0]:'—';
-      const sc=v.sucursal||'exsal';
-      const sucCell=showSuc?`<td><span class="badge ${sc==='cdb'?'badge-cdb':'badge-exsal'}">${sc.toUpperCase()}</span></td>`:'';
+      const sc=normalizeSucursal(v.sucursal||'central');
+      const sucCell=showSuc?`<td><span class="badge ${sc==='central'||sc==='cdb'?'badge-central':sc==='exsal'?'badge-exsal':'badge-central'}">${(sc==='cdb'?'CENTRAL':sc).toUpperCase()}</span></td>`:'';
       return `<tr style="opacity:.75"><td>${v.deletedDate||v.date}</td><td>${Array.isArray(v.items)?v.items.map(it=>esc(it.productName)+' ×'+it.qty).join(', '):esc(v.productName)}</td><td>${v.qty}</td><td>${fmt(v.total)}</td><td style="color:${g>=0?'var(--g600)':'var(--r600)'}">${fmt(g)}</td><td style="font-size:12px;color:var(--ts)">${esc(seller)}</td>${sucCell}<td><button onclick="restoreSale('${v.id}')" title="Restaurar" style="background:none;border:none;cursor:pointer;color:var(--g600);padding:4px 8px;border-radius:6px;font-size:16px"><i class="ti ti-restore"></i></button></td></tr>`;
     }).join('')
   }</tbody></table>`;
@@ -7949,10 +8170,10 @@ async function deleteSale(id){
     if(!doc.exists){showToast('Venta no encontrada','ti-alert-circle');return;}
     const venta=doc.data();
     const INC=firebase.firestore.FieldValue.increment;
-    const suc=venta.sucursal||'exsal';
-    const stockField=suc==='cdb'?'stockCdb':'stockExsal';
-    const statSucursal=(suc==='cdb')?'cdb':'exsal';
-    const statDocId=statSucursal==='exsal'?'ColegioExsal':'ColegioDonBosco';
+    const suc=normalizeSucursal(venta.sucursal||'central');
+    const stockField='stock';
+    const statSucursal=suc;
+    const statDocId=statDocIdFor(statSucursal);
 
     // Snapshot de la factura vinculada (para poder restaurarla idéntica)
     let facturaSnapshot=null;
@@ -8012,10 +8233,10 @@ async function restoreSale(id){
     const facturaSnapshot=venta.facturaSnapshot||null;
     delete venta.deletedAt;delete venta.deletedDate;delete venta.facturaSnapshot;
     const INC=firebase.firestore.FieldValue.increment;
-    const suc=venta.sucursal||'exsal';
-    const stockField=suc==='cdb'?'stockCdb':'stockExsal';
-    const statSuc=(suc==='cdb')?'cdb':'exsal';
-    const statDocId=statSuc==='exsal'?'ColegioExsal':'ColegioDonBosco';
+    const suc=normalizeSucursal(venta.sucursal||'central');
+    const stockField='stock';
+    const statSuc=suc;
+    const statDocId=statDocIdFor(statSuc);
 
     const batch=db.batch();
     batch.set(db.collection("ventas").doc(id),venta);
@@ -8056,7 +8277,7 @@ async function restoreSale(id){
 }
 
 async function clearDeletedSales(suc){
-  const filtered=suc==='total'?deletedSales:deletedSales.filter(v=>(v.sucursal||'exsal')===suc);
+  const filtered=suc==='total'?deletedSales:deletedSales.filter(v=>normalizeSucursal(v.sucursal||'central')===suc);
   if(!filtered.length||!confirm('¿Borrar permanentemente el historial de eliminadas?'))return;
   try{
     const batch=db.batch();
@@ -8325,7 +8546,7 @@ async function generarFactura(){
       ? v.items.map(it=>({productName:it.productName,qty:it.qty,total:it.total,orderNumber:v.orderNumber,timestamp:v.timestamp,facturaNum:v.facturaNum}))
       : [{productName:v.productName,qty:v.qty,total:v.total,orderNumber:v.orderNumber,timestamp:v.timestamp,facturaNum:v.facturaNum}]);
     numFactura=resolveVentasFacturaNumero(ventasSel) || ('FAC-'+Date.now().toString().slice(-8));
-    sucursalLabel=suc==='exsal'?'EXSAL':suc==='cdb'?'CDB':'Todas';
+    sucursalLabel=suc==='exsal'?'EXSAL':suc==='central'?'Central':suc==='cdb'?'CDB':'Todas';
     totalGeneral=lineasSel.reduce((s,v)=>s+(+v.total||0),0);
     pdfName=String(numFactura).split(' · ')[0].replace(/[^\w.-]+/g,'_')+'.pdf';
 
@@ -8473,16 +8694,7 @@ function getOrderCost(order){
   // Calcular desde el costo guardado en cada item (congelado al crear el pedido)
   let cost=0;
   (order.items||[]).forEach(item=>{
-    // item.cost es el mas confiable (guardado en el momento del pedido)
-    // si no existe (pedidos viejos), buscar en inventario local
-    let unitCost=0;
-    if(typeof item.cost==='number'){
-      unitCost=item.cost;
-    } else {
-      const prod=products.find(p=>p.id===item.id||p.name===item.name);
-      unitCost=prod?prod.cost:0;
-    }
-    cost+=unitCost*(item.qty||1);
+    cost+=unitCostOfPedidoItem(item)*(item.qty||1);
   });
   return cost;
 }
@@ -8491,12 +8703,12 @@ function renderPedidosKpis(){
   // Leer desde los contadores acumulados en la colección "estadisticas"
   // (ya escuchados en tiempo real por unsubEstadisticas) en vez de sumar el
   // array "orders" en memoria, que solo tiene los últimos ORDERS_LIMIT pedidos.
-  const e=estadisticasData.exsal, c=estadisticasData.cdb;
-  const delivered=(e.pedidosEntregados||0)+(c.pedidosEntregados||0);
-  const pending=(e.pedidosPendientes||0)+(c.pedidosPendientes||0);
-  const cancelled=(e.pedidosCancelados||0)+(c.pedidosCancelados||0);
-  const ingresos=(e.ingresosPedidos||0)+(c.ingresosPedidos||0);
-  const costos=(e.costosPedidos||0)+(c.costosPedidos||0);
+  const c=estadisticasData.central||emptyStatsBucket();
+  const delivered=(c.pedidosEntregados||0);
+  const pending=(c.pedidosPendientes||0);
+  const cancelled=(c.pedidosCancelados||0);
+  const ingresos=(c.ingresosPedidos||0);
+  const costos=(c.costosPedidos||0);
   document.getElementById('ped-count-delivered').textContent=delivered;
   document.getElementById('ped-count-pending').textContent=pending;
   document.getElementById('ped-count-cancelled').textContent=cancelled;
@@ -8627,9 +8839,9 @@ async function deliverOrder(orderId){
     const sellerEmail=user?user.email:'admin';
     const suc=freshData.sucursal;
     // Sucursal contable: 'domicilio' vive bajo CDB. La VENTA se guarda con esta sucursal
-    // para que aparezca en la lista de ventas (que solo filtra por 'exsal' | 'cdb').
-    const ventaSuc=(suc==='exsal')?'exsal':'cdb';
-    const statDocId=(suc==='cdb'||suc==='domicilio')?'ColegioDonBosco':'ColegioExsal';
+    // para que aparezca en la lista de ventas Central.
+    const ventaSuc='central';
+    const statDocId=statDocIdFor(suc);
     const discFactor=freshData.discountPct?((100-freshData.discountPct)/100):1;
     const mesKey=getMonthKey();
 
@@ -8637,8 +8849,8 @@ async function deliverOrder(orderId){
     const ventaItems=[];
     for(const item of (freshData.items||[])){
       const qty=item.qty||1;
-      const unitCost=typeof item.cost==='number'?item.cost:0;
-      const unitPrice=typeof item.price==='number'?item.price:0;
+      const unitCost=unitCostOfPedidoItem(item);
+      const unitPrice=unitPriceOfPedidoItem(item);
       costTotal+=unitCost*qty;
       priceTotal+=unitPrice*qty;
       const extra=extraPinesLinea(item);
@@ -8777,8 +8989,8 @@ async function undeliverOrder(orderId){
   try{
     const freshSnap=await db.collection('pedidos').doc(orderId).get();
     const data=freshSnap.data()||{};
-    const suc=(data.sucursal==='cdb'||data.sucursal==='domicilio')?'cdb':'exsal';
-    const statDocId=suc==='cdb'?'ColegioDonBosco':'ColegioExsal';
+    const suc=normalizeSucursal(data.sucursal==='exsal'?'exsal':(data.sucursal||'central'));
+    const statDocId=statDocIdFor(suc);
 
     // ¿La entrega fue de este mes? (los meses cerrados ya fueron archivados)
     const mesActual=getMonthKey();
@@ -8793,8 +9005,8 @@ async function undeliverOrder(orderId){
     let totalUnidades=0,totalVentasEfectivo=0,costTotal=0;
     for(const item of (data.items||[])){
       const qty=item.qty||1;
-      const unitCost=typeof item.cost==='number'?item.cost:0;
-      const unitPrice=typeof item.price==='number'?item.price:0;
+      const unitCost=unitCostOfPedidoItem(item);
+      const unitPrice=unitPriceOfPedidoItem(item);
       totalUnidades+=qty;
       totalVentasEfectivo+=+((unitPrice*qty*discFactor)+extraPinesLinea(item)).toFixed(2);
       costTotal+=unitCost*qty;
@@ -8883,8 +9095,8 @@ async function cancelOrder(orderId){
   const label=order.code||order.name||orderId;
   if(!confirm(`¿Cancelar el pedido "${label}"? Se moverá al historial como cancelado.`))return;
   try{
-    const suc=(order.sucursal==='cdb'||order.sucursal==='domicilio')?'ColegioDonBosco':'ColegioExsal';
-    const stockField=order.sucursal==='exsal'?'stockExsal':'stockCdb';
+    const suc=statDocIdFor(order.sucursal);
+    const stockField='stock';
     const batch=db.batch();
 
     // Las facturas NUNCA se borran: se marcan como ANULADAS.
@@ -8932,8 +9144,8 @@ async function cancelOrder(orderId){
       let totalUnidades=0,productCost=0,priceTotal=0,totalVentasEfectivo=0;
       for(const item of order.items){
         const qty=item.qty||1;
-        const unitCost=typeof item.cost==='number'?item.cost:0;
-        const unitPrice=typeof item.price==='number'?item.price:0;
+        const unitCost=unitCostOfPedidoItem(item);
+        const unitPrice=unitPriceOfPedidoItem(item);
         productCost+=unitCost*qty;
         priceTotal+=unitPrice*qty;
         totalUnidades+=qty;
@@ -9024,9 +9236,9 @@ function buildPedidoRow(o){
   const statusLabel={pending:'Pendiente',confirmado:'Confirmado',delivered:'Entregado',cancelled:'Cancelado'};
   const statusClass={pending:'status-pending',confirmado:'status-confirmado',delivered:'status-delivered',cancelled:'status-cancelled'};
   const statusIcon={pending:'ti-clock',confirmado:'ti-truck-delivery',delivered:'ti-circle-check',cancelled:'ti-circle-x'};
-  const sucRaw=(o.sucursal||'cdb');
+  const sucRaw=(o.sucursal||'central');
   const sucLabel=sucRaw.toUpperCase();
-  const sucClass=sucRaw==='cdb'?'badge-cdb':'badge-exsal';
+  const sucClass=sucRaw==='exsal'?'badge-exsal':'badge-central';
   const st=o.status||'pending';
   const items=(o.items||[]).map(i=>{
     const qty=i.qty||1;
@@ -9127,7 +9339,11 @@ function renderPedidos(){
   const filterSuc=document.getElementById('ped-filter-suc').value;
 
   function applyFilters(list){
-    if(filterSuc) list=list.filter(o=>(o.sucursal||'cdb')===filterSuc);
+    if(filterSuc) list=list.filter(o=>{
+      const s=o.sucursal||'central';
+      if(filterSuc==='central') return s==='central'||s==='cdb'||s==='udb'||s==='domicilio';
+      return s===filterSuc;
+    });
     if(q) list=list.filter(o=>{
       const nameMatch=(o.name||'').toLowerCase().includes(q);
       const codeMatch=(o.code||'').toLowerCase().includes(q);
@@ -9258,7 +9474,7 @@ function updateRestockPreview(){
   if(!p)return;
 
   const suc=document.getElementById('restock-sucursal').value;
-  const stockActual=suc==='exsal'?(p.stockExsal||0):(p.stockCdb||0);
+  const stockActual=getStock(p,'central');
   const costoActual=p.cost||0;
   const costoTotalActual=costoActual*stockActual;
 
@@ -9305,7 +9521,7 @@ function abrirRestockConfirm(){
   if(isNaN(pkgCost)||pkgCost<0){document.getElementById('restock-form-error').textContent='Ingresa un costo de paquete válido.';return;}
   if(isNaN(pkgQty)||pkgQty<1){document.getElementById('restock-form-error').textContent='Ingresa una cantidad de unidades válida.';return;}
 
-  const stockActual=suc==='exsal'?(p.stockExsal||0):(p.stockCdb||0);
+  const stockActual=getStock(p,'central');
   const costoActual=p.cost||0;
   const costoTotalActual=costoActual*stockActual;
   const granTotal=costoTotalActual+pkgCost;
@@ -9340,8 +9556,9 @@ async function ejecutarRestock(){
   const afectaCostos=(document.getElementById('restock-affect-costos')||{checked:false}).checked;
 
   const updateData={cost:+nuevoCosto.toFixed(4),updatedAt:Date.now()};
-  if(suc==='exsal') updateData.stockExsal=totalUnidades;
-  else updateData.stockCdb=totalUnidades;
+  updateData.stock=totalUnidades;
+  updateData.stockCdb=0;
+  updateData.stockExsal=0;
 
   const histRecord={
     productId:pid,
@@ -9359,7 +9576,7 @@ async function ejecutarRestock(){
   };
 
   // El costo que realmente salió del bolsillo es el pkgCost (costo del paquete comprado)
-  const statDocId=suc==='exsal'?'ColegioExsal':'ColegioDonBosco';
+  const statDocId=statDocIdFor(suc);
 
   try{
     const batch=db.batch();
@@ -9435,14 +9652,13 @@ async function deleteRestock(id){
   if(!confirm(msg))return;
 
   const p=products.find(x=>x.id===r.productId);
-  const statDocId=r.sucursal==='exsal'?'ColegioExsal':'ColegioDonBosco';
+  const statDocId=statDocIdFor(r.sucursal||'central');
   try{
     const batch=db.batch();
     // Revertir el producto (si todavía existe)
     if(p){
       const upd={cost:+(+(r.costoAnterior||0)).toFixed(4),updatedAt:Date.now()};
-      if(r.sucursal==='exsal') upd.stockExsal=firebase.firestore.FieldValue.increment(-uds);
-      else                     upd.stockCdb=firebase.firestore.FieldValue.increment(-uds);
+      upd.stock=firebase.firestore.FieldValue.increment(-uds);
       batch.update(db.collection('productos').doc(r.productId),upd);
     }
     // Revertir el costo del paquete en estadísticas (solo si lo había sumado)
@@ -9475,7 +9691,7 @@ function renderRestockHistory(){
   // Contador: muestra lo cargado en memoria; "+" indica que hay más en Firestore.
   cnt.textContent=restockHistory.length+(restockAllLoaded?'':'+')+' registro'+(restockHistory.length!==1?'s':'')+' cargado'+(restockHistory.length!==1?'s':'');
 
-  const sucClass={exsal:'badge-exsal',cdb:'badge-cdb'};
+  const sucClass={exsal:'badge-exsal',cdb:'badge-cdb',central:'badge-central'};
   let html='';
 
   if(!list.length){
@@ -10182,7 +10398,7 @@ function renderCategorias(){
 
 // Rellena todos los <select> de categoría (formularios de alta + modal de edición).
 function populateCategorySelects(){
-  const ids=['exsal-f-cat','cdb-f-cat','total-f-cat','edit-cat'];
+  const ids=['central-f-cat','total-f-cat','edit-cat'];
   ids.forEach(id=>{
     const sel=document.getElementById(id);
     if(!sel)return;
