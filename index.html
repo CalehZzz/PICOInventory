@@ -3084,6 +3084,57 @@ async function ensureCentralMigration(){
   }
 }
 
+/** Deja ColegioDonBosco / ColegioExsal en 0 (sin borrarlos) para cuando se abran esas sedes. */
+function emptyLegacyStatsDoc(){
+  return {
+    ventas:0,
+    costos:0,
+    ingresos:0,
+    'unidades vendidas':0,
+    'numero de ventas':0,
+    ventasCreditos:0,
+    pedidosEntregados:0,
+    pedidosCancelados:0,
+    pedidosPendientes:0,
+    ingresosPedidos:0,
+    costosPedidos:0,
+    ingresosEnvio:0,
+    costosEnvio:0,
+    comisionesStripe:0,
+    reservedForFutureBranch:true,
+    updatedAt:Date.now()
+  };
+}
+
+async function ensureLegacyStatsCleared(){
+  const metaRef=db.collection('estadisticas').doc('_meta');
+  try{
+    const metaSnap=await metaRef.get();
+    if(metaSnap.exists && metaSnap.data().migracionCentralV2LegacyCleared) return;
+
+    // Asegurar que Central ya existe (no tocar sus datos).
+    const centralSnap=await db.collection('estadisticas').doc('Central').get();
+    if(!centralSnap.exists){
+      console.warn('ensureLegacyStatsCleared: Central aún no existe; se reintenta luego.');
+      return;
+    }
+
+    const batch=db.batch();
+    ['ColegioDonBosco','ColegioExsal'].forEach(id=>{
+      batch.set(db.collection('estadisticas').doc(id), emptyLegacyStatsDoc());
+    });
+    batch.set(metaRef,{
+      migracionCentralV2LegacyCleared:true,
+      migracionCentralV2LegacyClearedAt:Date.now(),
+      updatedAt:Date.now()
+    },{merge:true});
+    await batch.commit();
+    console.log('Legacy stats ColegioDonBosco / ColegioExsal reseteados a 0 (docs conservados).');
+  }catch(e){
+    console.error('Error en ensureLegacyStatsCleared', e);
+  }
+}
+
 // ── ESTADO ──
 let products=[], sales=[], deletedSales=[], orders=[], descuentos=[], gastos=[], categorias=[], discountCodes=[], stampCards=[], creditos=[], calendarEvents=[];
 let sortAsc={exsal:false,central:false,total:false};
@@ -3451,6 +3502,7 @@ function startListeners(){
       // CRÍTICO: migrar ANTES de exponer productos/ventas.
       await ensureCentralMigration();
       await ensureEstadisticasInit();
+      await ensureLegacyStatsCleared();
       await ensureSeedInversionInicial();
     }catch(e){
       console.warn('estadisticas/migración init:',e);
