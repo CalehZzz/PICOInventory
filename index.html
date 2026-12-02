@@ -2980,8 +2980,8 @@ function normalizeSucursal(suc){
   return suc;
 }
 function statDocIdFor(suc){
-  const n=normalizeSucursal(suc);
-  if(n==='exsal') return 'ColegioExsal'; // reservado / no usado por ahora
+  // Por ahora TODA la operación contable vive en Central.
+  // ColegioExsal se conserva en Firestore pero no se escribe.
   return 'Central';
 }
 function sucursalLabel(suc){
@@ -3032,8 +3032,16 @@ async function ensureCentralMigration(){
       await newRef.set(oldSnap.data());
       console.log('Migración: estadisticas/Central creado desde ColegioDonBosco');
     } else if(oldSnap.exists && newSnap.exists){
-      // Ya existe Central: no pisar. Solo log.
-      console.log('Migración: estadisticas/Central ya existía; se conserva.');
+      const o=oldSnap.data()||{}, n=newSnap.data()||{};
+      const oldN=Number(o['numero de ventas']||0), newN=Number(n['numero de ventas']||0);
+      const oldV=Number(o.ventas||0), newV=Number(n.ventas||0);
+      // Si Central quedó vacío (init prematuro) y el legacy sí tiene datos, copiar.
+      if((newN===0 && newV===0) && (oldN>0 || oldV>0)){
+        await newRef.set(o,{merge:true});
+        console.log('Migración: Central vacío rellenado desde ColegioDonBosco');
+      } else {
+        console.log('Migración: estadisticas/Central ya existía; se conserva.');
+      }
     } else if(!oldSnap.exists && !newSnap.exists){
       await newRef.set({ventas:0,costos:0,ingresos:0,'unidades vendidas':0,'numero de ventas':0});
     }
@@ -3041,32 +3049,19 @@ async function ensureCentralMigration(){
     // 2) Productos: stockCdb → stock; dejar stockCdb y stockExsal en 0
     const prodSnap=await db.collection('productos').get();
     let batch=db.batch(); let ops=0; let prodN=0;
-    prodSnap.forEach(doc=>{
-      const d=doc.data()||{};
-      if(d.eliminado) return;
-      const curStock=Number(d.stock);
-      const fromCdb=Number(d.stockCdb)||0;
-      const nextStock=(!isNaN(curStock) && curStock>0) ? curStock : fromCdb;
-      const patch={stock:nextStock||0, stockCdb:0, stockExsal:0, updatedAt:Date.now()};
-      // Solo escribir si cambia algo relevante
-      if((Number(d.stock)||0)!==patch.stock || (Number(d.stockCdb)||0)!==0 || (Number(d.stockExsal)||0)!==0 || d.stock===undefined){
-        batch.update(doc.ref, patch);
-        ops++; prodN++;
-        if(ops>=400){ /* commit later */ }
-      }
-    });
-    // recommit in chunks properly
-    batch=db.batch(); ops=0;
     for(const doc of prodSnap.docs){
       const d=doc.data()||{};
       if(d.eliminado) continue;
-      const curStock=Number(d.stock);
+      const hasStock=d.stock!==undefined && d.stock!==null && d.stock!=='';
+      const curStock=hasStock?Number(d.stock):NaN;
       const fromCdb=Number(d.stockCdb)||0;
-      const nextStock=(!isNaN(curStock) && curStock>0) ? curStock : fromCdb;
+      // Si ya hay campo stock, conservarlo; si no, tomar stockCdb
+      const nextStock=hasStock && !isNaN(curStock) ? Math.max(0, curStock) : fromCdb;
       const patch={stock:nextStock||0, stockCdb:0, stockExsal:0, updatedAt:Date.now()};
-      if((Number(d.stock)||0)!==patch.stock || (Number(d.stockCdb)||0)!==0 || (Number(d.stockExsal)||0)!==0 || d.stock===undefined){
+      const needsWrite=!hasStock || (Number(d.stock)||0)!==patch.stock || (Number(d.stockCdb)||0)!==0 || (Number(d.stockExsal)||0)!==0;
+      if(needsWrite){
         batch.update(doc.ref, patch);
-        ops++;
+        ops++; prodN++;
         if(ops>=400){ await batch.commit(); batch=db.batch(); ops=0; }
       }
     }
@@ -3435,6 +3430,7 @@ async function checkMonthlyReset(){
 }
 
 // ── LISTENERS ──
+let inventoryBootGen=0;
 function startListeners(){
   // Evita listeners duplicados: onAuthStateChanged puede dispararse varias veces
   // (carga, refresco de token, reconexión). Sin esto se acumulan varios onSnapshot
@@ -3448,9 +3444,24 @@ function startListeners(){
   if(unsubDescuentos){unsubDescuentos();unsubDescuentos=null;}
   if(unsubGastos){unsubGastos();unsubGastos=null;}
   if(unsubEstadisticas){unsubEstadisticas();unsubEstadisticas=null;}
+  const bootGen=++inventoryBootGen;
+  setSave('saving','Migrando / sincronizando...');
+  (async()=>{
+    try{
+      // CRÍTICO: migrar ANTES de exponer productos/ventas.
+      await ensureCentralMigration();
+      await ensureEstadisticasInit();
+      await ensureSeedInversionInicial();
+    }catch(e){
+      console.warn('estadisticas/migración init:',e);
+    }
+    if(bootGen!==inventoryBootGen) return;
+    attachInventoryListeners();
+  })();
+}
+
+function attachInventoryListeners(){
   setSave('saving','Sincronizando...');
-  // Inicializar colección estadisticas si no existe
-  ensureCentralMigration().then(()=>ensureEstadisticasInit()).then(()=>ensureSeedInversionInicial()).catch(e=>console.warn('estadisticas/migración init:',e));
   // Productos: sin límite, necesario para todo el inventario
   unsubProd=db.collection("productos").onSnapshot(snap=>{
     products=[];
@@ -3608,9 +3619,27 @@ function showToast(msg,icon='ti-check'){
   t._t=setTimeout(()=>t.classList.remove('show'),2800);
 }
 function getStock(p,suc){
-  // Stock unificado: siempre productos.stock (cualquier pestaña activa).
-  // stockCdb / stockExsal quedan en 0 hasta que se abran esas sucursales.
-  return Number(p&&p.stock)||0;
+  // Stock unificado: productos.stock.
+  // Fallback a stockCdb solo si el doc aún no migró (evita stock 0 fantasma).
+  if(!p) return 0;
+  if(p.stock!==undefined && p.stock!==null && p.stock!==''){
+    const n=Number(p.stock);
+    return isNaN(n)?0:n;
+  }
+  const legacy=Number(p.stockCdb);
+  return isNaN(legacy)?0:legacy;
+}
+function unitCostOfPedidoItem(item){
+  if(!item) return 0;
+  if(typeof item.cost==='number') return item.cost;
+  const prod=products.find(p=>p.id===item.id || p.name===item.name || p.name===item.productName);
+  return prod?Number(prod.cost)||0:0;
+}
+function unitPriceOfPedidoItem(item){
+  if(!item) return 0;
+  if(typeof item.price==='number') return item.price;
+  const prod=products.find(p=>p.id===item.id || p.name===item.name || p.name===item.productName);
+  return prod?Number(prod.price)||0:0;
 }
 
 // ── TABS ──
@@ -5217,6 +5246,7 @@ function addToCart(){
   ensureCarts();
   const c=activeCart();
   const p=products.find(x=>x.id===activePid);if(!p)return;
+  if(activeSucursal==='cdb') activeSucursal='central';
   const suc=activeSucursal;
   if(suc!=='central'){showToast('Selecciona la sucursal Central para vender','ti-alert-circle');return;}
   const qty=parseInt(document.getElementById('pm-sell-qty-display').textContent)||0;
@@ -5392,7 +5422,8 @@ async function confirmarVenta(){
   const cartSede=c.sede;
   const cartStampCode=c.stampCode;
   if(!cart.length){showToast('La venta está vacía','ti-alert-circle');return;}
-  if(cartSede!=='central'){showToast('Sede inválida','ti-alert-circle');return;}
+  if(cartSede==='cdb'){ c.sede='central'; }
+  if(c.sede!=='central'){showToast('Sede inválida','ti-alert-circle');return;}
   const btn=document.getElementById('cart-confirm-btn');
   if(btn) btn.disabled=true;
   const posBtn=posActiveSuc?document.getElementById('pos-confirm-'+posActiveSuc):null;
@@ -5408,7 +5439,7 @@ async function confirmarVenta(){
   const stampNombre=stampCard?(stampCard.nombre||''):'';
   const stampEmail=stampCard?(stampCard.email||''):'';
   if(stampCard && !cliente && stampNombre) cliente=stampNombre;
-  const suc=cartSede;
+  const suc=c.sede;
   const statDocId=statDocIdFor(suc);
   const stockField='stock';
   const ts=Date.now();
@@ -6165,6 +6196,10 @@ function setFacStatus(state,extra){
 }
 
 async function loadFacturasMes(){
+  if(facSede==='central'){
+    const mk=facMesActual||((document.getElementById('fac-month-select')||{}).value)||'';
+    if(mk) await ensureLegacySucMigrated('facturas', mk);
+  }
   const sel=document.getElementById('fac-month-select');
   const monthKey=sel?sel.value:getMonthKey();
   if(!monthKey)return;
@@ -7380,12 +7415,23 @@ async function loadHistorialMensual(suc){
   if(!bodyEl)return;
   bodyEl.innerHTML=`<div style="padding:20px;text-align:center;color:var(--tm)"><i class="ti ti-loader" style="font-size:20px;animation:spin .7s linear infinite"></i><div style="margin-top:8px;font-size:13px">Cargando historial...</div></div>`;
   try{
-    const snap=await db.collection('estadisticas-historial')
-      .where('sucursal','==',suc)
-      .orderBy('archivedAt','desc')
-      .get();
-    const docs=[];
-    snap.forEach(doc=>docs.push({id:doc.id,...doc.data()}));
+    let docs=[];
+    if(suc==='central'){
+      const [snapA,snapB]=await Promise.all([
+        db.collection('estadisticas-historial').where('sucursal','==','central').orderBy('archivedAt','desc').get(),
+        db.collection('estadisticas-historial').where('sucursal','==','cdb').orderBy('archivedAt','desc').get()
+      ]);
+      const seen=new Set();
+      snapA.forEach(doc=>{seen.add(doc.id);docs.push({id:doc.id,...doc.data()});});
+      snapB.forEach(doc=>{if(!seen.has(doc.id)) docs.push({id:doc.id,...doc.data()});});
+      docs.sort((a,b)=>(b.archivedAt||0)-(a.archivedAt||0));
+    } else {
+      const snap=await db.collection('estadisticas-historial')
+        .where('sucursal','==',suc)
+        .orderBy('archivedAt','desc')
+        .get();
+      snap.forEach(doc=>docs.push({id:doc.id,...doc.data()}));
+    }
     if(!docs.length){
       bodyEl.innerHTML=`<div class="mensual-empty"><i class="ti ti-calendar-off"></i><span>No hay meses archivados aún para ${suc.toUpperCase()}</span></div>`;
       return;
@@ -7543,6 +7589,7 @@ async function loadGastosMes(suc,mes){
   if(!listEl)return;
 
   try{
+    if(suc==='central') await ensureLegacySucMigrated('gastos', mes);
     const snap=await db.collection('gastos').where('mes','==',mes).where('sucursal','==',suc).get();
     const gs=[];
     snap.forEach(doc=>gs.push({id:doc.id,...doc.data()}));
@@ -7659,6 +7706,7 @@ async function loadIngresosMes(suc,mes){
   const listEl=document.getElementById(suc+'-ingresos-list');
   if(!listEl)return;
   try{
+    if(suc==='central') await ensureLegacySucMigrated('ingresos', mes);
     const snap=await db.collection('ingresos').where('mes','==',mes).where('sucursal','==',suc).get();
     const items=[];
     snap.forEach(doc=>items.push({id:doc.id,...doc.data()}));
@@ -7708,15 +7756,19 @@ async function ensureSeedInversionInicial(){
       seed:true
     },{merge:true});
 
-    // 2) Parchear el snapshot de historial de CDB para ese mes (set fijo, no increment)
-    const histSnap=await db.collection('estadisticas-historial')
+    // 2) Parchear el snapshot de historial para ese mes (set fijo, no increment)
+    let histSnap=await db.collection('estadisticas-historial')
       .where('sucursal','==','central').where('mes','==',BIRTH_MONTH).get();
+    if(histSnap.empty){
+      histSnap=await db.collection('estadisticas-historial')
+        .where('sucursal','==','cdb').where('mes','==',BIRTH_MONTH).get();
+    }
     if(!histSnap.empty){
       const batch=db.batch();
-      histSnap.forEach(doc=>batch.update(doc.ref,{ingresos:SEED_INVERSION_MONTO}));
+      histSnap.forEach(doc=>batch.update(doc.ref,{ingresos:SEED_INVERSION_MONTO, sucursal:'central'}));
       await batch.commit();
     } else {
-      console.warn('Seed: no se encontró historial CDB para',BIRTH_MONTH,'— el ingreso quedó en la colección, pero el mes aún no estaba archivado.');
+      console.warn('Seed: no se encontró historial Central/CDB para',BIRTH_MONTH,'— el ingreso quedó en la colección, pero el mes aún no estaba archivado.');
     }
 
     await metaRef.set({seedInversionCdbDone:true,updatedAt:Date.now()},{merge:true});
@@ -7776,6 +7828,23 @@ function setVentasStatus(suc,state,extra){
   else{dot.className='smb-dot';dot.style.background='';txt.textContent='Selecciona un mes';}
 }
 
+async function ensureLegacySucMigrated(colName, monthKey){
+  // Red de seguridad: docs cdb que no migraron → central
+  try{
+    let q=db.collection(colName).where('sucursal','==','cdb');
+    if(monthKey) q=q.where('mes','==',monthKey);
+    const snap=await q.limit(400).get();
+    if(snap.empty) return 0;
+    const batch=db.batch();
+    snap.forEach(doc=>batch.update(doc.ref,{sucursal:'central'}));
+    await batch.commit();
+    return snap.size;
+  }catch(e){
+    console.warn('ensureLegacySucMigrated',colName,e);
+    return 0;
+  }
+}
+
 async function loadVentasMes(suc){
   const sel=document.getElementById('ventas-'+suc+'-month-select');
   const monthKey=sel?sel.value:getMonthKey();
@@ -7789,6 +7858,7 @@ async function loadVentasMes(suc){
   ventasMesActual[suc]=monthKey;
   ventasLoaded[suc]=false;
   try{
+    if(suc==='central') await ensureLegacySucMigrated('ventas', monthKey);
     const q=db.collection('ventas')
       .where('mes','==',monthKey)
       .where('sucursal','==',suc)
@@ -8085,7 +8155,7 @@ function renderDeletedSales(suc){
     filtered.map(v=>{
       const g=+(v.total-v.costTotal).toFixed(2);
       const seller=v.seller?v.seller.split('@')[0]:'—';
-      const sc=v.sucursal||'exsal';
+      const sc=normalizeSucursal(v.sucursal||'central');
       const sucCell=showSuc?`<td><span class="badge ${sc==='central'||sc==='cdb'?'badge-central':sc==='exsal'?'badge-exsal':'badge-central'}">${(sc==='cdb'?'CENTRAL':sc).toUpperCase()}</span></td>`:'';
       return `<tr style="opacity:.75"><td>${v.deletedDate||v.date}</td><td>${Array.isArray(v.items)?v.items.map(it=>esc(it.productName)+' ×'+it.qty).join(', '):esc(v.productName)}</td><td>${v.qty}</td><td>${fmt(v.total)}</td><td style="color:${g>=0?'var(--g600)':'var(--r600)'}">${fmt(g)}</td><td style="font-size:12px;color:var(--ts)">${esc(seller)}</td>${sucCell}<td><button onclick="restoreSale('${v.id}')" title="Restaurar" style="background:none;border:none;cursor:pointer;color:var(--g600);padding:4px 8px;border-radius:6px;font-size:16px"><i class="ti ti-restore"></i></button></td></tr>`;
     }).join('')
@@ -8624,16 +8694,7 @@ function getOrderCost(order){
   // Calcular desde el costo guardado en cada item (congelado al crear el pedido)
   let cost=0;
   (order.items||[]).forEach(item=>{
-    // item.cost es el mas confiable (guardado en el momento del pedido)
-    // si no existe (pedidos viejos), buscar en inventario local
-    let unitCost=0;
-    if(typeof item.cost==='number'){
-      unitCost=item.cost;
-    } else {
-      const prod=products.find(p=>p.id===item.id||p.name===item.name);
-      unitCost=prod?prod.cost:0;
-    }
-    cost+=unitCost*(item.qty||1);
+    cost+=unitCostOfPedidoItem(item)*(item.qty||1);
   });
   return cost;
 }
@@ -8788,8 +8849,8 @@ async function deliverOrder(orderId){
     const ventaItems=[];
     for(const item of (freshData.items||[])){
       const qty=item.qty||1;
-      const unitCost=typeof item.cost==='number'?item.cost:0;
-      const unitPrice=typeof item.price==='number'?item.price:0;
+      const unitCost=unitCostOfPedidoItem(item);
+      const unitPrice=unitPriceOfPedidoItem(item);
       costTotal+=unitCost*qty;
       priceTotal+=unitPrice*qty;
       const extra=extraPinesLinea(item);
@@ -8944,8 +9005,8 @@ async function undeliverOrder(orderId){
     let totalUnidades=0,totalVentasEfectivo=0,costTotal=0;
     for(const item of (data.items||[])){
       const qty=item.qty||1;
-      const unitCost=typeof item.cost==='number'?item.cost:0;
-      const unitPrice=typeof item.price==='number'?item.price:0;
+      const unitCost=unitCostOfPedidoItem(item);
+      const unitPrice=unitPriceOfPedidoItem(item);
       totalUnidades+=qty;
       totalVentasEfectivo+=+((unitPrice*qty*discFactor)+extraPinesLinea(item)).toFixed(2);
       costTotal+=unitCost*qty;
@@ -9083,8 +9144,8 @@ async function cancelOrder(orderId){
       let totalUnidades=0,productCost=0,priceTotal=0,totalVentasEfectivo=0;
       for(const item of order.items){
         const qty=item.qty||1;
-        const unitCost=typeof item.cost==='number'?item.cost:0;
-        const unitPrice=typeof item.price==='number'?item.price:0;
+        const unitCost=unitCostOfPedidoItem(item);
+        const unitPrice=unitPriceOfPedidoItem(item);
         productCost+=unitCost*qty;
         priceTotal+=unitPrice*qty;
         totalUnidades+=qty;
