@@ -151,6 +151,16 @@ html,body{min-height:100vh;font-family:'Plus Jakarta Sans',-apple-system,BlinkMa
 .ptitle{font-size:15px;font-weight:700;color:var(--tp)}
 .psub{font-size:11px;color:var(--tm)}
 .form-body{padding:19px 21px;display:flex;flex-direction:column;gap:13px}
+.extra-imgs{display:flex;flex-direction:column;gap:8px}
+.extra-img-row{display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:var(--b50);border:1.5px solid var(--b100);border-radius:var(--rsm)}
+.extra-img-row-top{display:flex;gap:8px;align-items:center}
+.extra-img-row-top input{flex:1;min-width:0}
+.extra-img-row-rm{width:34px;height:34px;flex-shrink:0;border:1.5px solid var(--b100);background:var(--wh);border-radius:var(--rsm);color:var(--tm);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.extra-img-row-rm:hover{border-color:var(--r100);color:var(--r600);background:var(--r50)}
+.extra-img-prev{display:none;height:64px;border-radius:8px;overflow:hidden;border:1.5px solid var(--b100);background:var(--wh);align-items:center;justify-content:center}
+.extra-img-prev img{height:62px;width:100%;object-fit:contain}
+.btn-extra-img{margin-top:8px;padding:8px 12px;background:var(--wh);border:1.5px dashed var(--b200);border-radius:var(--rsm);font-size:12.5px;font-weight:600;color:var(--ts);cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
+.btn-extra-img:hover{border-color:var(--b300);color:var(--b600);background:var(--b50)}
 .field label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--tm);margin-bottom:5px}
 .field input,.field textarea,.field select{width:100%;background:var(--b50);border:1.5px solid var(--b100);border-radius:var(--rsm);padding:9px 13px;font-size:14px;font-family:inherit;color:var(--tp);outline:none;transition:border-color var(--tr),box-shadow var(--tr)}
 .field select{cursor:pointer}
@@ -1112,13 +1122,19 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
           <div class="field"><label>Descripción</label><textarea id="exsal-f-desc" placeholder="Breve descripción..."></textarea></div>
           <div class="field"><label>Categoría</label><select id="exsal-f-cat" class="cat-select"><option value="">— Sin categoría —</option></select></div>
           <div class="field">
-            <label><i class="ti ti-photo" style="margin-right:4px;font-size:12px"></i>URL de imagen <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+            <label><i class="ti ti-photo" style="margin-right:4px;font-size:12px"></i>URL de imagen <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional · portada)</span></label>
             <div style="position:relative">
               <input type="url" id="exsal-f-imageurl" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off" oninput="previewImg('exsal')" style="padding-right:38px">
               <div id="exsal-f-imgpreview" style="display:none;margin-top:6px;border-radius:8px;overflow:hidden;border:1.5px solid var(--b100);background:var(--b50);height:72px;display:none;align-items:center;justify-content:center">
                 <img id="exsal-f-imgthumb" src="" alt="Preview" style="height:70px;width:100%;object-fit:contain">
               </div>
             </div>
+          </div>
+          <div class="field">
+            <label><i class="ti ti-library-photo" style="margin-right:4px;font-size:12px"></i>Fotos extra <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+            <div class="extra-imgs" id="exsal-f-extra-imgs"></div>
+            <button type="button" class="btn-extra-img" onclick="addExtraImageRow('exsal-f')"><i class="ti ti-plus"></i>Agregar otra foto</button>
+            <div style="font-size:10.5px;color:var(--tm);margin-top:5px">Si hay extras, la tienda las muestra en una galería del producto.</div>
           </div>
           <div class="field-row3">
             <div class="field"><label>Costo ($)</label><input type="number" id="exsal-f-cost" placeholder="0.00" min="0" step="0.01"></div>
@@ -1301,13 +1317,19 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
           <div class="field"><label>Descripción</label><textarea id="central-f-desc" placeholder="Breve descripción..."></textarea></div>
           <div class="field"><label>Categoría</label><select id="central-f-cat" class="cat-select"><option value="">— Sin categoría —</option></select></div>
           <div class="field">
-            <label><i class="ti ti-photo" style="margin-right:4px;font-size:12px"></i>URL de imagen <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+            <label><i class="ti ti-photo" style="margin-right:4px;font-size:12px"></i>URL de imagen <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional · portada)</span></label>
             <div style="position:relative">
               <input type="url" id="central-f-imageurl" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off" oninput="previewImg('central')" style="padding-right:38px">
               <div id="central-f-imgpreview" style="display:none;margin-top:6px;border-radius:8px;overflow:hidden;border:1.5px solid var(--b100);background:var(--b50);height:72px;display:none;align-items:center;justify-content:center">
                 <img id="central-f-imgthumb" src="" alt="Preview" style="height:70px;width:100%;object-fit:contain">
               </div>
             </div>
+          </div>
+          <div class="field">
+            <label><i class="ti ti-library-photo" style="margin-right:4px;font-size:12px"></i>Fotos extra <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+            <div class="extra-imgs" id="central-f-extra-imgs"></div>
+            <button type="button" class="btn-extra-img" onclick="addExtraImageRow('central-f')"><i class="ti ti-plus"></i>Agregar otra foto</button>
+            <div style="font-size:10.5px;color:var(--tm);margin-top:5px">Si hay extras, la tienda las muestra en una galería del producto.</div>
           </div>
           <div class="field-row3">
             <div class="field"><label>Costo ($)</label><input type="number" id="central-f-cost" placeholder="0.00" min="0" step="0.01"></div>
@@ -1496,13 +1518,19 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
           <div class="field"><label>Descripción</label><textarea id="total-f-desc" placeholder="Breve descripción..."></textarea></div>
           <div class="field"><label>Categoría</label><select id="total-f-cat" class="cat-select"><option value="">— Sin categoría —</option></select></div>
           <div class="field">
-            <label><i class="ti ti-photo" style="margin-right:4px;font-size:12px"></i>URL de imagen <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+            <label><i class="ti ti-photo" style="margin-right:4px;font-size:12px"></i>URL de imagen <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional · portada)</span></label>
             <div style="position:relative">
               <input type="url" id="total-f-imageurl" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off" oninput="previewImg('total')" style="padding-right:38px">
               <div id="total-f-imgpreview" style="display:none;margin-top:6px;border-radius:8px;overflow:hidden;border:1.5px solid var(--b100);background:var(--b50);height:72px;display:none;align-items:center;justify-content:center">
                 <img id="total-f-imgthumb" src="" alt="Preview" style="height:70px;width:100%;object-fit:contain">
               </div>
             </div>
+          </div>
+          <div class="field">
+            <label><i class="ti ti-library-photo" style="margin-right:4px;font-size:12px"></i>Fotos extra <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+            <div class="extra-imgs" id="total-f-extra-imgs"></div>
+            <button type="button" class="btn-extra-img" onclick="addExtraImageRow('total-f')"><i class="ti ti-plus"></i>Agregar otra foto</button>
+            <div style="font-size:10.5px;color:var(--tm);margin-top:5px">Si hay extras, la tienda las muestra en una galería del producto.</div>
           </div>
           <div class="field-row3">
             <div class="field"><label>Costo ($)</label><input type="number" id="total-f-cost" placeholder="0.00" min="0" step="0.01"></div>
@@ -2637,11 +2665,17 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
         <div class="field"><label><i class="ti ti-arrows-sort" style="margin-right:4px;font-size:12px"></i>Orden en tienda</label><input type="number" id="edit-orden" min="0" step="1" placeholder="Automático"><div style="font-size:10.5px;color:var(--tm);margin-top:3px">Menor = primero. Mejor: pestaña <strong>Orden tienda</strong> (arrastrar).</div></div>
       </div>
       <div class="field">
-        <label><i class="ti ti-photo" style="margin-right:4px;font-size:12px"></i>URL de imagen <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+        <label><i class="ti ti-photo" style="margin-right:4px;font-size:12px"></i>URL de imagen <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional · portada)</span></label>
         <input type="url" id="edit-imageurl" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off" oninput="previewEditImg()">
         <div id="edit-imgpreview" style="display:none;margin-top:6px;border-radius:8px;overflow:hidden;border:1.5px solid var(--b100);background:var(--b50);height:72px;align-items:center;justify-content:center">
           <img id="edit-imgthumb" src="" alt="Preview" style="height:70px;width:100%;object-fit:contain">
         </div>
+      </div>
+      <div class="field">
+        <label><i class="ti ti-library-photo" style="margin-right:4px;font-size:12px"></i>Fotos extra <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+        <div class="extra-imgs" id="edit-extra-imgs"></div>
+        <button type="button" class="btn-extra-img" onclick="addExtraImageRow('edit')"><i class="ti ti-plus"></i>Agregar otra foto</button>
+        <div style="font-size:10.5px;color:var(--tm);margin-top:5px">Si hay extras, la tienda las muestra en una galería del producto.</div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
         <div class="field"><label>Costo ($)</label><input type="number" id="edit-cost" min="0" step="0.01"></div>
@@ -4162,6 +4196,97 @@ function previewEditImg(){
   else{prev.style.display='none';thumb.src='';}
 }
 
+/* PICO_EXTRA_IMAGES_START
+ * Contrato con la tienda (PICO):
+ * - imageUrl: portada (como siempre)
+ * - imageUrls: array de URLs extra (sin repetir la portada). Si está vacío/ausente, no hay galería.
+ */
+const MAX_EXTRA_IMAGES=8;
+function normalizeExtraImageUrls(raw, primaryUrl){
+  const primary=(primaryUrl==null?'':String(primaryUrl)).trim();
+  const seen=new Set(primary? [primary]: []);
+  const out=[];
+  (Array.isArray(raw)?raw:[]).forEach(u=>{
+    const s=(u==null?'':String(u)).trim();
+    if(!s||seen.has(s)) return;
+    seen.add(s);
+    out.push(s);
+  });
+  return out.slice(0, MAX_EXTRA_IMAGES);
+}
+function collectExtraImageUrls(base, primaryUrl){
+  const list=document.getElementById(base+'-extra-imgs');
+  if(!list) return [];
+  const raw=[...list.querySelectorAll('input[data-extra-img]')].map(el=>el.value);
+  return normalizeExtraImageUrls(raw, primaryUrl);
+}
+function clearExtraImageRows(base){
+  const list=document.getElementById(base+'-extra-imgs');
+  if(list) list.innerHTML='';
+}
+function renderExtraImageRows(base, urls){
+  const list=document.getElementById(base+'-extra-imgs');
+  if(!list) return;
+  const arr=normalizeExtraImageUrls(urls);
+  list.innerHTML=arr.map((url,i)=>extraImageRowHtml(base,i,url)).join('');
+  arr.forEach((_,i)=>previewExtraImageRow(base,i));
+}
+function extraImageRowHtml(base,i,url){
+  return `<div class="extra-img-row" data-extra-idx="${i}">`+
+    `<div class="extra-img-row-top">`+
+      `<input type="url" data-extra-img="1" placeholder="https://ejemplo.com/otra-foto.jpg" value="${esc(url||'')}" autocomplete="off" oninput="previewExtraImageRow('${base}',${i})">`+
+      `<button type="button" class="extra-img-row-rm" title="Quitar" onclick="removeExtraImageRow('${base}',${i})"><i class="ti ti-x"></i></button>`+
+    `</div>`+
+    `<div class="extra-img-prev" id="${base}-extra-prev-${i}"><img alt="Preview" src=""></div>`+
+  `</div>`;
+}
+function previewExtraImageRow(base,i){
+  const list=document.getElementById(base+'-extra-imgs');
+  if(!list) return;
+  const row=list.querySelector(`.extra-img-row[data-extra-idx="${i}"]`);
+  if(!row) return;
+  const input=row.querySelector('input[data-extra-img]');
+  const prev=document.getElementById(base+'-extra-prev-'+i);
+  if(!input||!prev) return;
+  const img=prev.querySelector('img');
+  const url=(input.value||'').trim();
+  if(url){
+    prev.style.display='flex';
+    if(img){ img.src=url; img.onerror=()=>{prev.style.display='none';}; }
+  } else {
+    prev.style.display='none';
+    if(img) img.src='';
+  }
+}
+function addExtraImageRow(base){
+  const list=document.getElementById(base+'-extra-imgs');
+  if(!list) return;
+  const current=[...list.querySelectorAll('input[data-extra-img]')].map(el=>el.value);
+  if(current.length>=MAX_EXTRA_IMAGES){
+    showToast('Máximo '+MAX_EXTRA_IMAGES+' fotos extra','ti-alert-circle');
+    return;
+  }
+  current.push('');
+  list.innerHTML=current.map((url,i)=>extraImageRowHtml(base,i,url)).join('');
+  current.forEach((_,i)=>previewExtraImageRow(base,i));
+  const last=list.querySelector('.extra-img-row:last-child input[data-extra-img]');
+  if(last) last.focus();
+}
+function removeExtraImageRow(base,i){
+  const list=document.getElementById(base+'-extra-imgs');
+  if(!list) return;
+  const current=[...list.querySelectorAll('input[data-extra-img]')].map(el=>el.value);
+  current.splice(i,1);
+  list.innerHTML=current.map((url,idx)=>extraImageRowHtml(base,idx,url)).join('');
+  current.forEach((_,idx)=>previewExtraImageRow(base,idx));
+}
+function applyExtraImagesToData(data, urls, primaryUrl, {asDelete}={}){
+  const cleaned=normalizeExtraImageUrls(urls, primaryUrl);
+  if(cleaned.length) data.imageUrls=cleaned;
+  else if(asDelete) data.imageUrls=firebase.firestore.FieldValue.delete();
+}
+/* PICO_EXTRA_IMAGES_END */
+
 document.addEventListener('DOMContentLoaded',()=>{
   ['central','total'].forEach(suc=>{
     initGroupColorChips(suc);
@@ -4731,6 +4856,7 @@ async function addProduct(suc){
 
   const data={name,desc,cost,price,stock:stock,stockExsal:0,stockCdb:0,createdAt:Date.now(),updatedAt:Date.now()};
   if(imageUrl) data.imageUrl=imageUrl;
+  applyExtraImagesToData(data, collectExtraImageUrls(suc+'-f', imageUrl), imageUrl);
   if(categoria) data.categoria=categoria;
   const pines=leerPinesForm(suc+'-f');
   data.tienePines=pines.tienePines;
@@ -4749,6 +4875,7 @@ async function addProduct(suc){
     }
     await batch.commit();
     [pre+'name',pre+'desc',pre+'imageurl',pre+'cat',pre+'cost',pre+'price',pre+'stock',pre+'descuento'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    clearExtraImageRows(suc+'-f');
     const acb=document.getElementById(pre+'affect-costos');if(acb)acb.checked=false;
     resetPinesForm(suc+'-f');
     previewImg(suc);
@@ -4777,6 +4904,7 @@ async function addProductTotal(){
 
   const data={name,desc,cost,price,stock:stock,stockExsal:0,stockCdb:0,createdAt:Date.now(),updatedAt:Date.now()};
   if(imageUrl) data.imageUrl=imageUrl;
+  applyExtraImagesToData(data, collectExtraImageUrls('total-f', imageUrl), imageUrl);
   if(categoria) data.categoria=categoria;
   const pines=leerPinesForm('total-f');
   data.tienePines=pines.tienePines;
@@ -4795,6 +4923,7 @@ async function addProductTotal(){
     }
     await batch.commit();
     ['total-f-name','total-f-desc','total-f-imageurl','total-f-cat','total-f-cost','total-f-price','total-f-stock','total-f-descuento'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    clearExtraImageRows('total-f');
     const acb=document.getElementById('total-f-affect-costos');if(acb)acb.checked=false;
     resetPinesForm('total-f');
     previewImg('total');
@@ -7355,6 +7484,7 @@ function openEditModal(){
   document.getElementById('edit-name').value=p.name;
   document.getElementById('edit-desc').value=p.desc||'';
   document.getElementById('edit-imageurl').value=p.imageUrl||'';
+  renderExtraImageRows('edit', p.imageUrls||[]);
   document.getElementById('edit-cost').value=p.cost;
   document.getElementById('edit-price').value=p.price;
   document.getElementById('edit-stock').value=getStock(p,'central');
@@ -7447,6 +7577,7 @@ async function saveEdit(){
   updateData.pinesSoldados=pinesEdit.pinesSoldados;
   if(imageUrl) updateData.imageUrl=imageUrl;
   else updateData.imageUrl=firebase.firestore.FieldValue.delete();
+  applyExtraImagesToData(updateData, collectExtraImageUrls('edit', imageUrl), imageUrl, {asDelete:true});
   // Categoría: guardar la elegida, o borrar el campo si quedó "— Sin categoría —"
   updateData.categoria = categoria ? categoria : firebase.firestore.FieldValue.delete();
   // Orden manual en tienda: número, o borrar el campo si se dejó vacío (automático)
