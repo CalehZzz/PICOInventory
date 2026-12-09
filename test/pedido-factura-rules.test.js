@@ -204,6 +204,9 @@ function assertMail(plan, equipo, cliente) {
   assert.ok(body.includes('anulada:true'));
   assert.ok(body.includes('stockDeducted'));
   assert.ok(body.includes("FieldValue.increment(item.qty||0)"));
+  assert.ok(body.includes('ventasCreditos'));
+  assert.ok(body.includes('comisionesWompi'));
+  assert.ok(body.includes('restaurarCreditosPedido'));
   assert.ok(!body.includes(".collection('facturas').doc(),") && !/collection\('facturas'\)[\s\S]{0,80}\.set\(/.test(body));
 }
 
