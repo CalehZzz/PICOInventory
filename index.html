@@ -3005,7 +3005,7 @@ const PROX_LABELS={
   'facturas-exsal':'Facturas EXSAL'
 };
 function emptyStatsBucket(){
-  return {ventas:0,costos:0,ingresos:0,unidadesVendidas:0,numeroVentas:0,ventasCreditos:0,pedidosEntregados:0,pedidosCancelados:0,pedidosPendientes:0,ingresosPedidos:0,costosPedidos:0,costosEnvio:0,comisionesStripe:0};
+  return {ventas:0,costos:0,ingresos:0,unidadesVendidas:0,numeroVentas:0,ventasCreditos:0,pedidosEntregados:0,pedidosCancelados:0,pedidosPendientes:0,ingresosPedidos:0,costosPedidos:0,costosEnvio:0,comisionesStripe:0,comisionesWompi:0};
 }
 function normalizeSucursal(suc){
   if(!suc) return SUC_CENTRAL;
@@ -3663,7 +3663,8 @@ function attachInventoryListeners(){
         ingresosPedidos:d.ingresosPedidos||0,
         costosPedidos:d.costosPedidos||0,
         costosEnvio:d.costosEnvio||0,
-        comisionesStripe:d.comisionesStripe||0
+        comisionesStripe:d.comisionesStripe||0,
+        comisionesWompi:d.comisionesWompi||0
       };
     });
     renderEstadisticasKpis('central');
@@ -7699,14 +7700,15 @@ async function saveEdit(){
 document.getElementById('edit-overlay').addEventListener('click',e=>{if(e.target.id==='edit-overlay')closeEditModal();});
 
 // ── ESTADÍSTICAS (desde colección estadisticas) ──
-// "Costos (acumulado)" = costos base (inventario/restock + gastos) + envío real + comisión Stripe.
-// Estos tres viven en campos separados (costos, costosEnvio, comisionesStripe) y NO se solapan,
-// por eso se suman aquí para el total. La ganancia usa ese mismo total.
+// "Costos (acumulado)" = costos base (inventario/restock + gastos) + envío real + comisiones.
+// Campos separados (costos, costosEnvio, comisionesStripe, comisionesWompi) y NO se solapan.
 function renderEstadisticasKpis(suc){
   const d=estadisticasData[suc]||emptyStatsBucket();
   const costosBase=d.costos||0;
   const envio=d.costosEnvio||0;
-  const comision=d.comisionesStripe||0;
+  const comisionStripe=d.comisionesStripe||0;
+  const comisionWompi=d.comisionesWompi||0;
+  const comision=+(comisionStripe+comisionWompi).toFixed(2);
   const ingresos=d.ingresos||0;
   const costosTotal=+(costosBase+envio+comision).toFixed(2);
   // Ganancia Real = ventas + ingresos (donaciones/inversiones) − costos totales
@@ -7718,8 +7720,9 @@ function renderEstadisticasKpis(suc){
   const breakEl=document.getElementById(suc+'-stat-costos-break');
   if(breakEl){
     const rows=[`<div class="fcb-row"><span>Costos (inventario)</span><b>${fmt(costosBase)}</b></div>`];
-    if(envio>0)    rows.push(`<div class="fcb-row"><span>Envío</span><b>${fmt(envio)}</b></div>`);
-    if(comision>0) rows.push(`<div class="fcb-row"><span>Comisión Stripe</span><b>${fmt(comision)}</b></div>`);
+    if(envio>0)          rows.push(`<div class="fcb-row"><span>Envío</span><b>${fmt(envio)}</b></div>`);
+    if(comisionStripe>0) rows.push(`<div class="fcb-row"><span>Comisión Stripe</span><b>${fmt(comisionStripe)}</b></div>`);
+    if(comisionWompi>0)  rows.push(`<div class="fcb-row"><span>Comisión Wompi</span><b>${fmt(comisionWompi)}</b></div>`);
     breakEl.innerHTML=rows.join('');
   }
   const gEl=document.getElementById(suc+'-stat-ganancia');
@@ -8625,26 +8628,70 @@ async function clearDeletedSales(suc){
 // Solo borra lo que está paginado en la vista actual del mes seleccionado.
 async function clearSales(suc){
   const visible=ventasPaginadas[suc]||[];
-  if(!visible.length||!confirm('¿Borrar TODAS las ventas visibles de '+suc.toUpperCase()+'?\nSolo se eliminarán las ventas cargadas en pantalla para el mes actual.'))return;
+  if(!visible.length||!confirm('¿Borrar TODAS las ventas visibles de '+suc.toUpperCase()+'?\nSe reintegrará el stock y se revertirán las estadísticas de cada venta.'))return;
   setSave('saving','Borrando...');
   try{
-    const batch=db.batch();
-    visible.forEach(v=>{
-      batch.delete(db.collection("ventas").doc(v.id));
-      // La factura NUNCA se borra: se anula.
-      if(v.facturaId) batch.update(db.collection('facturas').doc(v.facturaId),{
-        anulada:true,
-        anuladaAt:firebase.firestore.FieldValue.serverTimestamp(),
-        anuladaBy:(firebase.auth().currentUser?.email||'admin')
-      });
-    });
-    await batch.commit();
+    // Misma lógica que deleteSale (stock + stats + anular factura), en serie para no saturar el batch.
+    for(const v of visible){
+      const ok=await deleteSaleQuiet(v.id);
+      if(!ok) throw new Error('Falló al eliminar venta '+v.id);
+    }
     ventasPaginadas[suc]=[];
     ventasShown[suc]=0;
     ventasLoaded[suc]=false;
     renderVentasTable(suc,false);
-    showToast('Ventas borradas','ti-trash');setSave('ok','Sincronizado ✓');
+    showToast('Ventas borradas · stock y estadísticas reintegrados','ti-trash');setSave('ok','Sincronizado ✓');
   }catch(e){setSave('error','Error al borrar');console.error(e);}
+}
+
+/** Variante de deleteSale sin confirm ni toast (para borrado masivo). */
+async function deleteSaleQuiet(id){
+  try{
+    const doc=await db.collection("ventas").doc(id).get();
+    if(!doc.exists) return true;
+    const venta=doc.data();
+    const INC=firebase.firestore.FieldValue.increment;
+    const suc=normalizeSucursal(venta.sucursal||'central');
+    const stockField='stock';
+    const statDocId=statDocIdFor(suc);
+    let facturaSnapshot=null;
+    if(venta.facturaId){
+      try{
+        const facDoc=await db.collection('facturas').doc(venta.facturaId).get();
+        if(facDoc.exists) facturaSnapshot={id:facDoc.id,data:facDoc.data()};
+      }catch(_){}
+    }
+    const batch=db.batch();
+    const eliminada={...venta,deletedAt:Date.now(),deletedDate:new Date().toLocaleDateString('es')};
+    if(facturaSnapshot) eliminada.facturaSnapshot=facturaSnapshot;
+    batch.set(db.collection("ventas-eliminadas").doc(id),eliminada);
+    batch.delete(db.collection("ventas").doc(id));
+    if(venta.facturaId) batch.update(db.collection('facturas').doc(venta.facturaId),{
+      anulada:true,
+      anuladaAt:firebase.firestore.FieldValue.serverTimestamp(),
+      anuladaBy:(firebase.auth().currentUser?.email||'admin')
+    });
+    let totalUnidades=0;
+    const reintegra=(pid,name,qty)=>{
+      let prod=null;
+      if(pid) prod=products.find(p=>p.id===pid);
+      if(!prod&&name) prod=products.find(p=>p.name===name);
+      if(prod) batch.update(db.collection("productos").doc(prod.id),{[stockField]:INC(qty),updatedAt:Date.now()});
+      totalUnidades+=qty;
+    };
+    if(Array.isArray(venta.items)) venta.items.forEach(it=>reintegra(it.pid,it.productName,it.qty||0));
+    else reintegra(null,venta.productName,venta.qty||0);
+    batch.update(db.collection("estadisticas").doc(statDocId),{
+      'ventas':INC(-(venta.total||0)),
+      'unidades vendidas':INC(-(venta.qty||totalUnidades||0)),
+      'numero de ventas':INC(-1)
+    });
+    await batch.commit();
+    return true;
+  }catch(e){
+    console.error('deleteSaleQuiet',id,e);
+    return false;
+  }
 }
 
 
@@ -9474,7 +9521,7 @@ async function cancelOrder(orderId){
     // Si la venta ya se registró al pagar (tarjeta), revertir productos + comisión + envío cobrado + borrar la venta.
     if(order.statsRecorded===true&&order.items){
       const discFactor=order.discountPct?((100-order.discountPct)/100):1;
-      let totalUnidades=0,productCost=0,priceTotal=0,totalVentasEfectivo=0;
+      let totalUnidades=0,productCost=0,priceTotal=0;
       for(const item of order.items){
         const qty=item.qty||1;
         const unitCost=unitCostOfPedidoItem(item);
@@ -9482,17 +9529,21 @@ async function cancelOrder(orderId){
         productCost+=unitCost*qty;
         priceTotal+=unitPrice*qty;
         totalUnidades+=qty;
-        totalVentasEfectivo+=+((unitPrice*qty*discFactor)+extraPinesLinea(item)).toFixed(2);
       }
+      // Misma base que al pagar (Cloud Functions / tienda): totalConDescuento si existe.
       const totalEfectivo=typeof order.totalConDescuento==='number'?totalProductosPedido(order):+(priceTotal*discFactor+sumaExtraPinesPedido(order)).toFixed(2);
-      const comision=typeof order.comisionStripe==='number'?order.comisionStripe:0;
+      // Wompi (tienda actual) o Stripe (legado): leer y revertir el campo que se usó.
+      const comisionWompi=typeof order.comisionWompi==='number'?order.comisionWompi:0;
+      const comisionStripe=typeof order.comisionStripe==='number'?order.comisionStripe:0;
+      const comision=comisionWompi||comisionStripe;
       const envioCobrado=(order.ingresoEnvioRegistrado===true)?(typeof order.envioCosto==='number'?order.envioCosto:0):0;
 
-      statUpdate['ventas']=firebase.firestore.FieldValue.increment(-(+((totalVentasEfectivo+envioCobrado)).toFixed(2)));
+      statUpdate['ventas']=firebase.firestore.FieldValue.increment(-(+((totalEfectivo+envioCobrado)).toFixed(2)));
       statUpdate['unidades vendidas']=firebase.firestore.FieldValue.increment(-totalUnidades);
       statUpdate['numero de ventas']=firebase.firestore.FieldValue.increment(-1);
       statUpdate['ingresosPedidos']=firebase.firestore.FieldValue.increment(-(+((totalEfectivo+envioCobrado)).toFixed(2)));
-      statUpdate['comisionesStripe']=firebase.firestore.FieldValue.increment(-comision);
+      if(comisionWompi>0) statUpdate['comisionesWompi']=firebase.firestore.FieldValue.increment(-comisionWompi);
+      if(comisionStripe>0) statUpdate['comisionesStripe']=firebase.firestore.FieldValue.increment(-comisionStripe);
       // 'costos' (principal) NO contiene la comisión → no se toca aquí.
       decCostosPedidos+=productCost+comision;
       if(envioCobrado>0) statUpdate['ingresosEnvio']=firebase.firestore.FieldValue.increment(-(+envioCobrado.toFixed(2)));
@@ -9514,6 +9565,9 @@ async function cancelOrder(orderId){
 
     if(decCostos>0)        statUpdate['costos']=firebase.firestore.FieldValue.increment(-(+decCostos.toFixed(2)));
     if(decCostosPedidos>0) statUpdate['costosPedidos']=firebase.firestore.FieldValue.increment(-(+decCostosPedidos.toFixed(2)));
+    if(order.statsRecorded===true&&(Number(order.creditsUsed)||0)>0){
+      statUpdate['ventasCreditos']=firebase.firestore.FieldValue.increment(-(+Number(order.creditsUsed).toFixed(2)));
+    }
 
     batch.set(db.collection('estadisticas').doc(suc),statUpdate,{merge:true});
 
@@ -9529,6 +9583,11 @@ async function cancelOrder(orderId){
     }
 
     await batch.commit();
+    // Restaurar créditos PICO (saldo) si el pedido los usó
+    try{
+      const fn=firebase.functions().httpsCallable('restaurarCreditosPedido');
+      await fn({orderId});
+    }catch(e){console.warn('No se pudieron restaurar créditos:',e);}
     showToast('Pedido cancelado · stock restaurado','ti-ban');
   }catch(e){
     showToast('Error al cancelar pedido','ti-alert-circle');
