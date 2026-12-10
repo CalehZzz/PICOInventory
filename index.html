@@ -3555,6 +3555,7 @@ function attachInventoryListeners(){
     // ni afecten estadísticas/costos. Siguen en Firestore solo para que la tienda
     // los pueda quitar de su caché eterno.
     snap.forEach(doc=>{const d=doc.data();if(d&&d.eliminado)return;products.push({id:doc.id,...d});});
+    ensureProductSlugs(products);
     renderAllLists();updateAllInvStats();
     setSave('ok','Sincronizado ✓');
     renderRestockProductList();
@@ -3679,6 +3680,46 @@ function attachInventoryListeners(){
 
 // ── HELPERS ──
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ─── Link público del producto en la tienda (picosv.com/p/slug/) ───
+// MISMA lógica que PICO: js/product-seo.js y scripts/generate-product-pages.mjs.
+// El link se guarda UNA vez en el campo "slug" y no se vuelve a cambiar, así
+// renombrar un producto no rompe su link ni lo que Google ya tenía indexado.
+function slugifyProductName(name){
+  return String(name||'')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g,'-')
+    .replace(/^-+|-+$/g,'')
+    .slice(0,72)||'producto';
+}
+function storedProductSlug(p){
+  const s=p&&typeof p.slug==='string'?p.slug.trim():'';
+  if(!s||!/^[a-z0-9-]{1,80}--[A-Za-z0-9]{1,10}$/.test(s)) return '';
+  return s.endsWith('--'+String(p.id).slice(0,10))?s:'';
+}
+function productPublicSlug(p){
+  if(!p||!p.id) return '';
+  return storedProductSlug(p)||(slugifyProductName(p.name)+'--'+String(p.id).slice(0,10));
+}
+/** Antes de cambiar el nombre: si aún no tiene slug guardado, guarda el link ACTUAL. */
+function keepProductSlug(upd,p){
+  if(p&&p.id&&!storedProductSlug(p)) upd.slug=productPublicSlug(p);
+  return upd;
+}
+/** Guarda el slug de los productos que aún no lo tienen (sin tocar updatedAt). */
+const _slugPending=new Set();
+function ensureProductSlugs(list){
+  const missing=list.filter(p=>p&&p.id&&!storedProductSlug(p)&&!_slugPending.has(p.id));
+  if(!missing.length) return;
+  for(let i=0;i<missing.length;i+=400){
+    const slice=missing.slice(i,i+400);
+    const batch=db.batch();
+    slice.forEach(p=>{_slugPending.add(p.id);batch.update(db.collection('productos').doc(p.id),{slug:productPublicSlug(p)});});
+    batch.commit().catch(e=>{console.error('ensureProductSlugs:',e);slice.forEach(p=>_slugPending.delete(p.id));});
+  }
+}
 function fmt(n){return '$'+parseFloat(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
 /** Parsea descuentoPct: vacío/0 = sin oferta; 1–100 válido; otro = null (inválido). */
 function parseDescuentoPct(raw){
@@ -4866,7 +4907,9 @@ async function addProduct(suc){
   try{
     const affectCostos=(document.getElementById(pre+'affect-costos')||{checked:false}).checked;
     const batch=db.batch();
-    batch.set(db.collection("productos").doc(),data);
+    const ref=db.collection("productos").doc();
+    data.slug=slugifyProductName(name)+'--'+ref.id.slice(0,10);
+    batch.set(ref,data);
     // Sumar costo inicial a estadisticas de la sede (solo si se marcó la casilla)
     if(stock>0&&affectCostos){
       const statDocId=statDocIdFor(suc);
@@ -4914,7 +4957,9 @@ async function addProductTotal(){
   try{
     const affectCostos=(document.getElementById('total-f-affect-costos')||{checked:false}).checked;
     const batch=db.batch();
-    batch.set(db.collection("productos").doc(),data);
+    const ref=db.collection("productos").doc();
+    data.slug=slugifyProductName(name)+'--'+ref.id.slice(0,10);
+    batch.set(ref,data);
     // Sumar costo inicial a estadisticas de la sede (solo si se marcó la casilla)
     if(stock>0&&affectCostos){
       const statDocId=statDocIdFor(suc);
@@ -5050,7 +5095,7 @@ function buildUngroupUpdate(p){
     groupColors:DEL,nameOriginal:DEL,updatedAt:Date.now()
   };
   const orig=p && String(p.nameOriginal||'').trim();
-  if(orig) upd.name=orig;
+  if(orig){upd.name=orig;keepProductSlug(upd,p);}
   return upd;
 }
 function applyLocalUngroup(p, upd){
@@ -5304,7 +5349,7 @@ async function stripNamePrefixOnce(){
       const batch=db.batch();
       slice.forEach(p=>{
         const newName=p.name.slice(prefix.length);
-        const upd={name:newName,updatedAt:now};
+        const upd=keepProductSlug({name:newName,updatedAt:now},p);
         // Si nameOriginal también tenía el prefijo, límpialo
         if(typeof p.nameOriginal==='string'&&p.nameOriginal.startsWith(prefix)&&p.nameOriginal.length>prefix.length){
           upd.nameOriginal=p.nameOriginal.slice(prefix.length);
@@ -7573,6 +7618,7 @@ async function saveEdit(){
   const oldCost=oldProd?oldProd.cost:cost;
 
   const updateData={name,desc,cost,price,stock,stockExsal:0,stockCdb:0,updatedAt:Date.now()};
+  keepProductSlug(updateData,oldProd);
   const pinesEdit=leerPinesForm('edit');
   updateData.tienePines=pinesEdit.tienePines;
   updateData.pinesSoldados=pinesEdit.pinesSoldados;
