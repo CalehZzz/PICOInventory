@@ -2659,6 +2659,14 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
     <div class="pm-header"><div class="pm-name">Editar producto</div><div class="pm-desc">Modifica los datos y guarda</div></div>
     <div class="edit-body">
       <div class="field"><label>Nombre</label><input type="text" id="edit-name" maxlength="80" autocomplete="off"></div>
+      <div class="field">
+        <label><i class="ti ti-link" style="margin-right:4px;font-size:12px"></i>Link en la tienda <span style="font-weight:400;text-transform:none;letter-spacing:0">(no cambia aunque renombres)</span></label>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input type="text" id="edit-store-link" readonly onclick="this.select()" style="flex:1;min-width:0;color:var(--tm)">
+          <button type="button" class="btn-icon" title="Copiar link" onclick="copyEditStoreLink()"><i class="ti ti-copy"></i></button>
+          <a class="btn-icon" id="edit-store-link-open" href="#" target="_blank" rel="noopener" title="Abrir en la tienda"><i class="ti ti-external-link"></i></a>
+        </div>
+      </div>
       <div class="field"><label>Descripción</label><textarea id="edit-desc" placeholder="Breve descripción..."></textarea></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
         <div class="field"><label><i class="ti ti-category" style="margin-right:4px;font-size:12px"></i>Categoría</label><select id="edit-cat" class="cat-select"><option value="">— Sin categoría —</option></select></div>
@@ -3702,6 +3710,17 @@ function storedProductSlug(p){
 function productPublicSlug(p){
   if(!p||!p.id) return '';
   return storedProductSlug(p)||(slugifyProductName(p.name)+'--'+String(p.id).slice(0,10));
+}
+/** Link completo del producto en la tienda. */
+function productStoreLink(p){
+  const slug=productPublicSlug(p);
+  return slug?'https://picosv.com/p/'+slug+'/':'';
+}
+async function copyEditStoreLink(){
+  const link=(document.getElementById('edit-store-link')||{value:''}).value;
+  if(!link) return;
+  try{ await navigator.clipboard.writeText(link); showToast('Link copiado','ti-copy'); }
+  catch(_){ showToast(link,'ti-link'); }
 }
 /** Antes de cambiar el nombre: si aún no tiene slug guardado, guarda el link ACTUAL. */
 function keepProductSlug(upd,p){
@@ -7528,6 +7547,9 @@ function ungroupFromEditModal(){
 function openEditModal(){
   const p=products.find(x=>x.id===activePid);if(!p)return;
   document.getElementById('edit-name').value=p.name;
+  const storeLink=productStoreLink(p);
+  document.getElementById('edit-store-link').value=storeLink;
+  document.getElementById('edit-store-link-open').href=storeLink;
   document.getElementById('edit-desc').value=p.desc||'';
   document.getElementById('edit-imageurl').value=p.imageUrl||'';
   renderExtraImageRows('edit', p.imageUrls||[]);
