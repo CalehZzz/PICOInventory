@@ -91,6 +91,15 @@ html,body{min-height:100vh;font-family:'Plus Jakarta Sans',-apple-system,BlinkMa
 .sidebar .tabs{flex-direction:column;width:100%;background:none;border:none;box-shadow:none;padding:0;gap:3px}
 .sidebar .tab-btn{width:100%;justify-content:flex-start;padding:9px 12px;border-radius:10px;font-size:13.5px}
 .sidebar .tab-btn i{font-size:17px;width:20px;text-align:center;flex-shrink:0}
+/* Sucursales: 1 botón principal; 2º click despliega alternativas */
+.sidebar .suc-family{display:flex;flex-direction:column;gap:3px}
+.sidebar .suc-primary{position:relative;padding-right:28px}
+.sidebar .suc-primary .suc-chevron{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:14px;width:auto;opacity:.7;transition:transform .2s ease}
+.sidebar .suc-family.expanded .suc-primary .suc-chevron{transform:translateY(-50%) rotate(180deg)}
+.sidebar .suc-alts{display:none;flex-direction:column;gap:2px;padding:2px 0 4px 10px;margin:0 0 2px;border-left:2px solid var(--b100)}
+.sidebar .suc-family.expanded .suc-alts{display:flex}
+.sidebar .suc-alts .tab-btn{font-size:12.5px;padding:7px 10px;color:var(--ts)}
+.sidebar .suc-alts .tab-btn.active{color:#fff}
 
 .main-col{flex:1;min-width:0;display:flex;flex-direction:column}
 .main-content{padding:0 22px 60px;max-width:1180px;width:100%}
@@ -1046,9 +1055,14 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
   <div class="tabs-group">
     <div class="tabs-label">Vender</div>
     <div class="tabs">
-      <button class="tab-btn" onclick="switchTab('pos-central',this)"><i class="ti ti-device-tablet"></i>Caja Central</button>
-      <button class="tab-btn" onclick="switchTab('pos-cdb',this)"><i class="ti ti-device-tablet"></i>Caja CDB</button>
-      <button class="tab-btn" onclick="switchTab('pos-exsal',this)"><i class="ti ti-device-tablet"></i>Caja EXSAL</button>
+      <div class="suc-family" data-family="pos">
+        <button type="button" class="tab-btn suc-primary" data-family="pos" data-tab="pos-central" onclick="onSucPrimaryClick(event)"><i class="ti ti-device-tablet"></i><span class="suc-primary-label">Caja Central</span><i class="ti ti-chevron-down suc-chevron" aria-hidden="true"></i></button>
+        <div class="suc-alts" role="group" aria-label="Sucursales de caja">
+          <button type="button" class="tab-btn suc-alt" data-family="pos" data-tab="pos-central" data-label="Caja Central" onclick="onSucAltClick(event)"><i class="ti ti-device-tablet"></i>Caja Central</button>
+          <button type="button" class="tab-btn suc-alt" data-family="pos" data-tab="pos-cdb" data-label="Caja CDB" onclick="onSucAltClick(event)"><i class="ti ti-device-tablet"></i>Caja CDB</button>
+          <button type="button" class="tab-btn suc-alt" data-family="pos" data-tab="pos-exsal" data-label="Caja EXSAL" onclick="onSucAltClick(event)"><i class="ti ti-device-tablet"></i>Caja EXSAL</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1056,14 +1070,19 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
   <div class="tabs-group">
     <div class="tabs-label">Inventario</div>
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('inv-central',this)"><i class="ti ti-clipboard-list"></i>Central</button>
-      <button class="tab-btn" onclick="switchTab('inv-cdb',this)"><i class="ti ti-clipboard-list"></i>CDB</button>
-      <button class="tab-btn" onclick="switchTab('inv-exsal',this)"><i class="ti ti-clipboard-list"></i>EXSAL</button>
-      <button class="tab-btn" onclick="switchTab('inv-total',this)"><i class="ti ti-layers-intersect"></i>Total</button>
-      <button class="tab-btn" onclick="switchTab('inv-restock',this)"><i class="ti ti-package-import"></i>Restock</button>
-      <button class="tab-btn" onclick="switchTab('inv-orden',this)"><i class="ti ti-arrows-sort"></i>Orden tienda</button>
-      <button class="tab-btn" onclick="switchTab('inv-categorias',this)"><i class="ti ti-category"></i>Categorías</button>
-      <button class="tab-btn" onclick="switchTab('inv-papelera',this)"><i class="ti ti-trash"></i>Papelera</button>
+      <div class="suc-family" data-family="inv">
+        <button type="button" class="tab-btn suc-primary active" data-family="inv" data-tab="inv-central" onclick="onSucPrimaryClick(event)"><i class="ti ti-clipboard-list"></i><span class="suc-primary-label">Central</span><i class="ti ti-chevron-down suc-chevron" aria-hidden="true"></i></button>
+        <div class="suc-alts" role="group" aria-label="Sucursales de inventario">
+          <button type="button" class="tab-btn suc-alt" data-family="inv" data-tab="inv-central" data-label="Central" onclick="onSucAltClick(event)"><i class="ti ti-clipboard-list"></i>Central</button>
+          <button type="button" class="tab-btn suc-alt" data-family="inv" data-tab="inv-cdb" data-label="CDB" onclick="onSucAltClick(event)"><i class="ti ti-clipboard-list"></i>CDB</button>
+          <button type="button" class="tab-btn suc-alt" data-family="inv" data-tab="inv-exsal" data-label="EXSAL" onclick="onSucAltClick(event)"><i class="ti ti-clipboard-list"></i>EXSAL</button>
+        </div>
+      </div>
+      <button class="tab-btn" data-tab="inv-total" onclick="switchTab('inv-total',this)"><i class="ti ti-layers-intersect"></i>Total</button>
+      <button class="tab-btn" data-tab="inv-restock" onclick="switchTab('inv-restock',this)"><i class="ti ti-package-import"></i>Restock</button>
+      <button class="tab-btn" data-tab="inv-orden" onclick="switchTab('inv-orden',this)"><i class="ti ti-arrows-sort"></i>Orden tienda</button>
+      <button class="tab-btn" data-tab="inv-categorias" onclick="switchTab('inv-categorias',this)"><i class="ti ti-category"></i>Categorías</button>
+      <button class="tab-btn" data-tab="inv-papelera" onclick="switchTab('inv-papelera',this)"><i class="ti ti-trash"></i>Papelera</button>
     </div>
   </div>
 
@@ -1071,7 +1090,7 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
   <div class="tabs-group">
     <div class="tabs-label">Preventa</div>
     <div class="tabs">
-      <button class="tab-btn" onclick="switchTab('inv-preventa',this)"><i class="ti ti-shopping-cart-plus"></i>Pedidos preventa</button>
+      <button class="tab-btn" data-tab="inv-preventa" onclick="switchTab('inv-preventa',this)"><i class="ti ti-shopping-cart-plus"></i>Pedidos preventa</button>
     </div>
   </div>
 
@@ -1079,7 +1098,7 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
   <div class="tabs-group">
     <div class="tabs-label">Calendario</div>
     <div class="tabs">
-      <button class="tab-btn" onclick="switchTab('inv-calendario',this)"><i class="ti ti-calendar-event"></i>Eventos</button>
+      <button class="tab-btn" data-tab="inv-calendario" onclick="switchTab('inv-calendario',this)"><i class="ti ti-calendar-event"></i>Eventos</button>
     </div>
   </div>
 
@@ -1087,10 +1106,10 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
   <div class="tabs-group">
     <div class="tabs-label">Promociones</div>
     <div class="tabs">
-      <button class="tab-btn" onclick="switchTab('inv-descuentos',this)"><i class="ti ti-ticket-off"></i>Descuentos</button>
-      <button class="tab-btn" onclick="switchTab('inv-codigos',this)"><i class="ti ti-discount-2"></i>Códigos promo</button>
-      <button class="tab-btn" onclick="switchTab('inv-tarjetas',this)"><i class="ti ti-stamp"></i>Tarjetas sellos</button>
-      <button class="tab-btn" onclick="switchTab('inv-creditos',this)"><i class="ti ti-coin"></i>Créditos</button>
+      <button class="tab-btn" data-tab="inv-descuentos" onclick="switchTab('inv-descuentos',this)"><i class="ti ti-ticket-off"></i>Descuentos</button>
+      <button class="tab-btn" data-tab="inv-codigos" onclick="switchTab('inv-codigos',this)"><i class="ti ti-discount-2"></i>Códigos promo</button>
+      <button class="tab-btn" data-tab="inv-tarjetas" onclick="switchTab('inv-tarjetas',this)"><i class="ti ti-stamp"></i>Tarjetas sellos</button>
+      <button class="tab-btn" data-tab="inv-creditos" onclick="switchTab('inv-creditos',this)"><i class="ti ti-coin"></i>Créditos</button>
     </div>
   </div>
 
@@ -1101,10 +1120,15 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
       <button class="btn-lock-stats" id="btn-lock-stats" onclick="lockStats()"><i class="ti ti-lock"></i>Bloquear</button>
     </div>
     <div class="tabs">
-      <button class="tab-btn" onclick="switchTab('stats-central',this)"><i class="ti ti-chart-bar"></i>Central</button>
-      <button class="tab-btn" onclick="switchTab('stats-cdb',this)"><i class="ti ti-chart-bar"></i>CDB</button>
-      <button class="tab-btn" onclick="switchTab('stats-exsal',this)"><i class="ti ti-chart-bar"></i>EXSAL</button>
-      <button class="tab-btn" onclick="switchTab('stats-pedidos',this)"><i class="ti ti-shopping-bag"></i>Pedidos</button>
+      <div class="suc-family" data-family="stats">
+        <button type="button" class="tab-btn suc-primary" data-family="stats" data-tab="stats-central" onclick="onSucPrimaryClick(event)"><i class="ti ti-chart-bar"></i><span class="suc-primary-label">Central</span><i class="ti ti-chevron-down suc-chevron" aria-hidden="true"></i></button>
+        <div class="suc-alts" role="group" aria-label="Sucursales de estadísticas">
+          <button type="button" class="tab-btn suc-alt" data-family="stats" data-tab="stats-central" data-label="Central" onclick="onSucAltClick(event)"><i class="ti ti-chart-bar"></i>Central</button>
+          <button type="button" class="tab-btn suc-alt" data-family="stats" data-tab="stats-cdb" data-label="CDB" onclick="onSucAltClick(event)"><i class="ti ti-chart-bar"></i>CDB</button>
+          <button type="button" class="tab-btn suc-alt" data-family="stats" data-tab="stats-exsal" data-label="EXSAL" onclick="onSucAltClick(event)"><i class="ti ti-chart-bar"></i>EXSAL</button>
+        </div>
+      </div>
+      <button class="tab-btn" data-tab="stats-pedidos" onclick="switchTab('stats-pedidos',this)"><i class="ti ti-shopping-bag"></i>Pedidos</button>
     </div>
   </div>
   <!-- GRUPO TABS: VENTAS -->
@@ -1114,10 +1138,15 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
       <span class="ventas-pin-badge" id="ventas-pin-badge"><i class="ti ti-lock" style="font-size:11px"></i>PIN requerido</span>
     </div>
     <div class="tabs">
-      <button class="tab-btn" onclick="switchTab('ventas-central',this)"><i class="ti ti-receipt"></i>Ventas Central</button>
-      <button class="tab-btn" onclick="switchTab('ventas-cdb',this)"><i class="ti ti-receipt"></i>Ventas CDB</button>
-      <button class="tab-btn" onclick="switchTab('ventas-exsal',this)"><i class="ti ti-receipt"></i>Ventas EXSAL</button>
-      <button class="tab-btn" onclick="switchTab('ventas-domicilio',this)"><i class="ti ti-truck-delivery"></i>Ventas a domicilio</button>
+      <div class="suc-family" data-family="ventas">
+        <button type="button" class="tab-btn suc-primary" data-family="ventas" data-tab="ventas-central" onclick="onSucPrimaryClick(event)"><i class="ti ti-receipt"></i><span class="suc-primary-label">Ventas Central</span><i class="ti ti-chevron-down suc-chevron" aria-hidden="true"></i></button>
+        <div class="suc-alts" role="group" aria-label="Sucursales de ventas">
+          <button type="button" class="tab-btn suc-alt" data-family="ventas" data-tab="ventas-central" data-label="Ventas Central" onclick="onSucAltClick(event)"><i class="ti ti-receipt"></i>Ventas Central</button>
+          <button type="button" class="tab-btn suc-alt" data-family="ventas" data-tab="ventas-cdb" data-label="Ventas CDB" onclick="onSucAltClick(event)"><i class="ti ti-receipt"></i>Ventas CDB</button>
+          <button type="button" class="tab-btn suc-alt" data-family="ventas" data-tab="ventas-exsal" data-label="Ventas EXSAL" onclick="onSucAltClick(event)"><i class="ti ti-receipt"></i>Ventas EXSAL</button>
+        </div>
+      </div>
+      <button class="tab-btn" data-tab="ventas-domicilio" onclick="switchTab('ventas-domicilio',this)"><i class="ti ti-truck-delivery"></i>Ventas a domicilio</button>
     </div>
   </div>
   <!-- GRUPO TABS: FACTURAS -->
@@ -1127,9 +1156,14 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
       <span class="ventas-pin-badge"><i class="ti ti-lock" style="font-size:11px"></i>PIN requerido</span>
     </div>
     <div class="tabs">
-      <button class="tab-btn" onclick="switchTab('facturas',this);setFacSede('central')"><i class="ti ti-file-invoice"></i>Facturas</button>
-      <button class="tab-btn" onclick="switchTab('facturas',this);setFacSede('domicilio')"><i class="ti ti-truck-delivery"></i>Facturas domicilio</button>
-      <button class="tab-btn" onclick="switchTab('facturas-exsal',this)"><i class="ti ti-file-invoice"></i>Facturas EXSAL</button>
+      <div class="suc-family" data-family="facturas">
+        <button type="button" class="tab-btn suc-primary" data-family="facturas" data-tab="facturas" data-fac-sede="central" onclick="onSucPrimaryClick(event)"><i class="ti ti-file-invoice"></i><span class="suc-primary-label">Facturas</span><i class="ti ti-chevron-down suc-chevron" aria-hidden="true"></i></button>
+        <div class="suc-alts" role="group" aria-label="Variantes de facturas">
+          <button type="button" class="tab-btn suc-alt" data-family="facturas" data-tab="facturas" data-fac-sede="central" data-label="Facturas" onclick="onSucAltClick(event)"><i class="ti ti-file-invoice"></i>Facturas</button>
+          <button type="button" class="tab-btn suc-alt" data-family="facturas" data-tab="facturas" data-fac-sede="domicilio" data-label="Facturas domicilio" onclick="onSucAltClick(event)"><i class="ti ti-truck-delivery"></i>Facturas domicilio</button>
+          <button type="button" class="tab-btn suc-alt" data-family="facturas" data-tab="facturas-exsal" data-label="Facturas EXSAL" onclick="onSucAltClick(event)"><i class="ti ti-file-invoice"></i>Facturas EXSAL</button>
+        </div>
+      </div>
     </div>
   </div>
     </nav>
@@ -3473,7 +3507,11 @@ function lockStats(){
   const vb=document.getElementById('ventas-pin-badge');if(vb)vb.classList.remove('hidden');
   const activeProtected=document.querySelector('.tab-content.active[id^="tab-stats-"],.tab-content.active[id^="tab-ventas-"],.tab-content.active#tab-facturas,.tab-content.active#tab-inv-creditos,.tab-content.active#tab-proximamente');
   if(activeProtected){
-    const firstInvBtn=document.querySelector('.tab-btn[onclick*="inv-central"]')||document.querySelector('.tab-btn');
+    const firstInvBtn=document.querySelector('.suc-primary[data-tab="inv-central"]')
+      ||document.querySelector('.tab-btn[data-tab="inv-central"]')
+      ||document.querySelector('.tab-btn');
+    collapseAllSucFamilies();
+    syncSucPrimaryFromTab('inv-central');
     doSwitchTab('inv-central',firstInvBtn);
   }
   showToast('Estadísticas, ventas y créditos bloqueados','ti-lock');
@@ -3969,12 +4007,150 @@ function unitPriceOfPedidoItem(item){
   return prod?Number(prod.price)||0:0;
 }
 
+// ── SIDEBAR: familias con sucursales (1º click abre, 2º click despliega) ──
+const SUC_FAMILY_TABS={
+  pos:new Set(['pos-central','pos-cdb','pos-exsal']),
+  inv:new Set(['inv-central','inv-cdb','inv-exsal']),
+  stats:new Set(['stats-central','stats-cdb','stats-exsal']),
+  ventas:new Set(['ventas-central','ventas-cdb','ventas-exsal']),
+  facturas:new Set(['facturas','facturas-exsal'])
+};
+const sucFamilyState={
+  pos:{tab:'pos-central',label:'Caja Central',expanded:false},
+  inv:{tab:'inv-central',label:'Central',expanded:false},
+  stats:{tab:'stats-central',label:'Central',expanded:false},
+  ventas:{tab:'ventas-central',label:'Ventas Central',expanded:false},
+  facturas:{tab:'facturas',label:'Facturas',facSede:'central',expanded:false}
+};
+
+function familyForTab(name){
+  for(const [fam,tabs] of Object.entries(SUC_FAMILY_TABS)){
+    if(tabs.has(name)) return fam;
+  }
+  return null;
+}
+function collapseAllSucFamilies(exceptFam){
+  document.querySelectorAll('.suc-family').forEach(el=>{
+    const fam=el.dataset.family;
+    if(exceptFam&&fam===exceptFam) return;
+    el.classList.remove('expanded');
+    if(sucFamilyState[fam]) sucFamilyState[fam].expanded=false;
+  });
+}
+function setSucFamilyExpanded(fam,expanded){
+  const el=document.querySelector('.suc-family[data-family="'+fam+'"]');
+  if(!el||!sucFamilyState[fam]) return;
+  sucFamilyState[fam].expanded=!!expanded;
+  el.classList.toggle('expanded',!!expanded);
+}
+function syncSucPrimaryFromTab(name,facSede){
+  const fam=familyForTab(name);
+  if(!fam) return;
+  const st=sucFamilyState[fam];
+  const familyEl=document.querySelector('.suc-family[data-family="'+fam+'"]');
+  if(!familyEl) return;
+  let alt=null;
+  if(fam==='facturas'&&name==='facturas'){
+    const sede=facSede||st.facSede||'central';
+    alt=familyEl.querySelector('.suc-alt[data-tab="facturas"][data-fac-sede="'+sede+'"]');
+  } else {
+    alt=familyEl.querySelector('.suc-alt[data-tab="'+name+'"]');
+  }
+  const primary=familyEl.querySelector('.suc-primary');
+  if(!primary) return;
+  if(alt){
+    st.tab=alt.dataset.tab;
+    st.label=alt.dataset.label||st.label;
+    if(alt.dataset.facSede) st.facSede=alt.dataset.facSede;
+    primary.dataset.tab=st.tab;
+    if(st.facSede) primary.dataset.facSede=st.facSede;
+    else primary.removeAttribute('data-fac-sede');
+    const lab=primary.querySelector('.suc-primary-label');
+    if(lab) lab.textContent=st.label;
+  }
+}
+function isSucFamilyShowing(fam){
+  const el=document.querySelector('.suc-family[data-family="'+fam+'"]');
+  if(!el) return false;
+  if(el.querySelector('.suc-primary.active,.suc-alt.active')) return true;
+  const st=sucFamilyState[fam];
+  if(!st) return false;
+  const active=document.querySelector('.tab-content.active');
+  if(!active) return false;
+  const id=active.id.replace(/^tab-/,'');
+  if(id==='proximamente'){
+    // Próximamente deja activo el botón de la sucursal elegida
+    return !!el.querySelector('.tab-btn.active');
+  }
+  return SUC_FAMILY_TABS[fam].has(id);
+}
+function activateSucFamilySelection(fam,btn){
+  const st=sucFamilyState[fam];
+  if(!st) return;
+  const primary=btn||document.querySelector('.suc-family[data-family="'+fam+'"] .suc-primary');
+  if(!primary) return;
+  primary.dataset.tab=st.tab;
+  if(st.facSede) primary.dataset.facSede=st.facSede;
+  const lab=primary.querySelector('.suc-primary-label');
+  if(lab) lab.textContent=st.label;
+  switchTab(st.tab, primary);
+  if(fam==='facturas'&&st.tab==='facturas'&&typeof setFacSede==='function'){
+    setFacSede(st.facSede||'central');
+  }
+}
+function onSucPrimaryClick(ev){
+  const btn=ev.currentTarget;
+  const fam=btn.dataset.family;
+  const st=sucFamilyState[fam];
+  if(!st) return;
+  ev.preventDefault();
+  if(!isSucFamilyShowing(fam)){
+    collapseAllSucFamilies();
+    activateSucFamilySelection(fam, btn);
+    return;
+  }
+  // Ya estamos en esta familia: 2º click abre/cierra otras sucursales
+  const willExpand=!st.expanded;
+  collapseAllSucFamilies();
+  if(willExpand) setSucFamilyExpanded(fam, true);
+}
+function onSucAltClick(ev){
+  const btn=ev.currentTarget;
+  const fam=btn.dataset.family;
+  const st=sucFamilyState[fam];
+  if(!st) return;
+  ev.preventDefault();
+  st.tab=btn.dataset.tab;
+  st.label=btn.dataset.label||st.label;
+  if(btn.dataset.facSede) st.facSede=btn.dataset.facSede;
+  else if(fam==='facturas'&&st.tab!=='facturas') delete st.facSede;
+  collapseAllSucFamilies();
+  const primary=btn.closest('.suc-family').querySelector('.suc-primary');
+  activateSucFamilySelection(fam, primary);
+}
+
 // ── TABS ──
 function doSwitchTab(name,btn){
+  const fam=familyForTab(name);
+  // Al navegar a otra sección, cerrar desplegables de sucursales
+  if(!fam || (btn && !btn.classList.contains('suc-primary') && !btn.classList.contains('suc-alt'))){
+    collapseAllSucFamilies();
+  } else if(fam){
+    collapseAllSucFamilies(fam);
+    setSucFamilyExpanded(fam, false);
+  }
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('tab-'+name).classList.add('active');
+  // Preferir resaltar el botón primario de la familia (menú compacto)
+  let activeBtn=btn;
+  if(fam){
+    syncSucPrimaryFromTab(name, btn&&btn.dataset?btn.dataset.facSede:null);
+    const primary=document.querySelector('.suc-family[data-family="'+fam+'"] .suc-primary');
+    if(primary) activeBtn=primary;
+  }
+  if(activeBtn) activeBtn.classList.add('active');
+  const tabEl=document.getElementById('tab-'+name);
+  if(tabEl) tabEl.classList.add('active');
   if(name.startsWith('stats-'))renderAllStats();
   if(name==='ventas-domicilio'&&!domLoaded) loadVentasDomicilio(true);
   if(name==='inv-restock'&&!restockLoaded) loadRestockHistory(true);
@@ -4133,13 +4309,27 @@ function toggleSidebar(){
   document.getElementById('sidebar').classList.contains('open')?closeSidebar():openSidebar();
 }
 function switchTab(name,btn){
+  // Clicks sueltos (Total, Pedidos, etc.) cierran desplegables de sucursales
+  if(btn && !btn.classList.contains('suc-primary') && !btn.classList.contains('suc-alt')){
+    collapseAllSucFamilies();
+  }
   // Sucursales CDB / EXSAL aún no activas
   if(PROXIMAMENTE_TABS.has(name)){
-    showProximamenteTab(name,btn);
+    const fam=familyForTab(name);
+    if(fam){
+      syncSucPrimaryFromTab(name, btn&&btn.dataset?btn.dataset.facSede:null);
+      const primary=document.querySelector('.suc-family[data-family="'+fam+'"] .suc-primary');
+      showProximamenteTab(name, primary||btn);
+    } else {
+      showProximamenteTab(name,btn);
+    }
     return;
   }
   if((name.startsWith('stats-')||name.startsWith('ventas-')||name==='facturas'||name==='inv-creditos')&&!statsUnlocked){
-    pendingStatsTab={name,btn};
+    const fam=familyForTab(name);
+    const pinBtn=(fam&&document.querySelector('.suc-family[data-family="'+fam+'"] .suc-primary'))||btn;
+    if(fam) syncSucPrimaryFromTab(name, btn&&btn.dataset?btn.dataset.facSede:null);
+    pendingStatsTab={name,btn:pinBtn};
     const ov=document.getElementById('pin-overlay');
     ov.style.cssText='display:flex;align-items:center;justify-content:center;position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;background:rgba(15,63,99,.52);backdrop-filter:blur(7px);padding:20px;';
     ov.classList.add('open');
