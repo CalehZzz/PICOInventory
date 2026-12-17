@@ -958,6 +958,42 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
   body.pos-mode .main-content{overflow:auto}
   body.pos-mode{overflow:auto}
 }
+
+/* ── PEDIDOS PREVENTA ── */
+.preventa-filter-bar{background:var(--wh);border-radius:var(--rmd);border:1px solid var(--b100);box-shadow:var(--sc);padding:13px 18px;margin-bottom:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.preventa-filter-bar .search-wrap{flex:1;min-width:180px}
+.preventa-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.preventa-list{display:flex;flex-direction:column;gap:12px}
+.preventa-card{background:var(--wh);border:1px solid var(--b100);border-radius:var(--rlg);box-shadow:var(--sc);padding:16px 18px;cursor:pointer;transition:border-color var(--tr),box-shadow var(--tr)}
+.preventa-card:hover{border-color:var(--b200);box-shadow:var(--sh)}
+.preventa-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.preventa-card-title{font-size:15px;font-weight:700;color:var(--tp)}
+.preventa-card-sub{font-size:12px;color:var(--tm);margin-top:2px}
+.preventa-status{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:var(--rp);white-space:nowrap}
+.preventa-status.open{background:var(--w50);color:var(--w600);border:1px solid var(--w100)}
+.preventa-status.completed{background:var(--g50);color:var(--g600);border:1px solid var(--g100)}
+.preventa-meta-row{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;color:var(--ts);margin-bottom:10px}
+.preventa-bars{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.preventa-bar-block label{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--tm);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+.preventa-bar-track{height:10px;background:var(--b50);border:1px solid var(--b100);border-radius:999px;overflow:hidden}
+.preventa-bar-fill{height:100%;border-radius:999px;transition:width .25s ease}
+.preventa-bar-fill.cliente{background:linear-gradient(90deg,var(--b400),var(--s400))}
+.preventa-bar-fill.pico{background:linear-gradient(90deg,var(--r600),#f87171)}
+.preventa-abono-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:160px;overflow-y:auto}
+.preventa-abono-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:var(--b50);border:1px solid var(--b100);border-radius:8px;font-size:12.5px}
+.preventa-abono-row .monto-cli{font-weight:700;color:var(--g600)}
+.preventa-abono-row .monto-pico{font-weight:700;color:var(--r600)}
+.preventa-actions-row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.preventa-actions-row .field{flex:1;min-width:110px}
+.btn-preventa-fill{padding:9px 12px;border:1.5px solid var(--b100);background:var(--wh);border-radius:var(--rsm);font-size:12px;font-weight:700;font-family:inherit;color:var(--b600);cursor:pointer;white-space:nowrap}
+.btn-preventa-fill:hover{background:var(--b50)}
+.btn-preventa-complete{background:linear-gradient(135deg,var(--g600),#34d399);box-shadow:0 4px 14px rgba(27,122,74,.3)}
+.btn-preventa-complete:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+#preventa-overlay .modal-box{max-width:560px}
+@media(max-width:760px){
+  .preventa-kpis{grid-template-columns:1fr 1fr}
+  .preventa-bars{grid-template-columns:1fr}
+}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
@@ -1028,6 +1064,14 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
       <button class="tab-btn" onclick="switchTab('inv-orden',this)"><i class="ti ti-arrows-sort"></i>Orden tienda</button>
       <button class="tab-btn" onclick="switchTab('inv-categorias',this)"><i class="ti ti-category"></i>Categorías</button>
       <button class="tab-btn" onclick="switchTab('inv-papelera',this)"><i class="ti ti-trash"></i>Papelera</button>
+    </div>
+  </div>
+
+  <!-- GRUPO TABS: PREVENTA -->
+  <div class="tabs-group">
+    <div class="tabs-label">Preventa</div>
+    <div class="tabs">
+      <button class="tab-btn" onclick="switchTab('inv-preventa',this)"><i class="ti ti-shopping-cart-plus"></i>Pedidos preventa</button>
     </div>
   </div>
 
@@ -2476,6 +2520,35 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
     </div>
   </div>
 
+  <!-- ═══ PEDIDOS PREVENTA ═══ -->
+  <div class="tab-content" id="tab-inv-preventa">
+    <div class="preventa-filter-bar">
+      <div class="search-wrap">
+        <i class="ti ti-search"></i>
+        <input type="search" id="preventa-search" placeholder="Buscar nombre, teléfono o empresa..." oninput="renderPreventaList()">
+      </div>
+      <select id="preventa-filter-status" class="smb-select" onchange="renderPreventaList()" style="min-width:140px">
+        <option value="open">Abiertos</option>
+        <option value="completed">Completados</option>
+        <option value="all">Todos</option>
+      </select>
+      <button class="btn-add" style="width:auto;padding:10px 18px" onclick="openPreventaModal()"><i class="ti ti-plus"></i>Nuevo preventa</button>
+    </div>
+    <div class="preventa-kpis">
+      <div class="fin-card"><div class="fin-label">Abiertos</div><div class="fin-value fv-blue" id="preventa-kpi-abiertos">0</div></div>
+      <div class="fin-card"><div class="fin-label">Pendiente cliente</div><div class="fin-value fv-blue" id="preventa-kpi-cli">$0.00</div></div>
+      <div class="fin-card fin-card-gasto"><div class="fin-label">Pendiente tarjeta PICO</div><div class="fin-value" id="preventa-kpi-pico">$0.00</div></div>
+      <div class="fin-card"><div class="fin-label">Ganancia parcial (abiertos)</div><div class="fin-value fv-green" id="preventa-kpi-gan">$0.00</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hd">
+        <div class="phd-icon"><i class="ti ti-shopping-cart-plus"></i></div>
+        <div><div class="ptitle">Pedidos preventa</div><div class="psub">Abonos cliente → venta del mes · Abonos PICO → gasto · Completar solo al 100% ambos</div></div>
+      </div>
+      <div id="preventa-list" class="preventa-list" style="padding:14px 16px"><div class="sales-empty">Cargando…</div></div>
+    </div>
+  </div>
+
   <!-- ═══ CALENDARIO DE EVENTOS ═══ -->
   <div class="tab-content" id="tab-inv-calendario">
     <div class="panel">
@@ -2512,6 +2585,66 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
     </div><!-- /.main-content -->
   </div><!-- /.main-col -->
 </div><!-- /.app -->
+
+<!-- MODAL: PEDIDO PREVENTA -->
+<div class="overlay" id="preventa-overlay">
+  <div class="modal-box">
+    <div class="panel-hd">
+      <div class="phd-icon"><i class="ti ti-shopping-cart-plus"></i></div>
+      <div><div class="ptitle" id="preventa-modal-title">Nuevo pedido preventa</div><div class="psub">Contacto, montos, abonos y ETA</div></div>
+      <button onclick="closePreventaModal()" style="margin-left:auto;background:none;border:none;cursor:pointer;color:var(--tm);font-size:20px;padding:4px" aria-label="Cerrar"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="form-body">
+      <div class="field-row3">
+        <div class="field"><label>Nombre</label><input type="text" id="pv-nombre" placeholder="Persona" maxlength="80" autocomplete="off"></div>
+        <div class="field"><label>Teléfono</label><input type="text" id="pv-telefono" placeholder="Opcional si hay nombre" maxlength="40" autocomplete="off"></div>
+        <div class="field"><label>Empresa</label><input type="text" id="pv-empresa" placeholder="Opcional" maxlength="80" autocomplete="off"></div>
+      </div>
+      <div class="field-row3">
+        <div class="field"><label>Subtotal cliente ($)</label><input type="number" id="pv-subtotal" placeholder="0.00" min="0" step="0.01"></div>
+        <div class="field"><label>Costo PICO / tarjeta ($)</label><input type="number" id="pv-costo" placeholder="0.00" min="0" step="0.01"></div>
+        <div class="field"><label>Llegada estimada</label><input type="date" id="pv-eta"><div style="font-size:11px;color:var(--tm);margin-top:4px">Sugerido 2–4 semanas</div></div>
+      </div>
+      <div class="field"><label>Notas</label><textarea id="pv-notas" placeholder="Detalle del pedido, modelo, color…" style="height:72px"></textarea></div>
+      <button class="btn-add" id="pv-save-btn" onclick="savePreventa()"><i class="ti ti-device-floppy"></i>Guardar pedido</button>
+      <div class="form-error" id="pv-error"></div>
+
+      <div id="pv-detail-block" style="display:none;border-top:1.5px solid var(--b50);padding-top:14px;margin-top:4px">
+        <div class="preventa-bars" style="margin-bottom:14px">
+          <div class="preventa-bar-block">
+            <label><span>Cliente pagado</span><span id="pv-cli-pct-lbl">0%</span></label>
+            <div class="preventa-bar-track"><div class="preventa-bar-fill cliente" id="pv-cli-bar" style="width:0%"></div></div>
+            <div style="font-size:12px;color:var(--ts);margin-top:5px" id="pv-cli-sum">$0 / $0</div>
+          </div>
+          <div class="preventa-bar-block">
+            <label><span>PICO pagado (tarjeta)</span><span id="pv-pico-pct-lbl">0%</span></label>
+            <div class="preventa-bar-track"><div class="preventa-bar-fill pico" id="pv-pico-bar" style="width:0%"></div></div>
+            <div style="font-size:12px;color:var(--ts);margin-top:5px" id="pv-pico-sum">$0 / $0</div>
+          </div>
+        </div>
+
+        <div style="font-size:12px;font-weight:700;color:var(--tm);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Abono del cliente → venta del mes</div>
+        <div class="preventa-actions-row" id="pv-cli-form">
+          <div class="field"><label>Monto ($)</label><input type="number" id="pv-abono-cli" placeholder="0.00" min="0" step="0.01"></div>
+          <button type="button" class="btn-preventa-fill" onclick="fillPreventaAbonoCli100()">100% cliente</button>
+          <button type="button" class="btn-add" style="width:auto;padding:10px 14px" onclick="addPreventaAbonoCliente()"><i class="ti ti-plus"></i>Registrar</button>
+        </div>
+        <div id="pv-abonos-cli" class="preventa-abono-list"></div>
+
+        <div style="font-size:12px;font-weight:700;color:var(--tm);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 8px">Pago PICO a la tarjeta → gasto</div>
+        <div class="preventa-actions-row" id="pv-pico-form">
+          <div class="field"><label>Monto ($)</label><input type="number" id="pv-abono-pico" placeholder="0.00" min="0" step="0.01"></div>
+          <button type="button" class="btn-preventa-fill" onclick="fillPreventaAbonoPico100()">100% PICO</button>
+          <button type="button" class="btn-add" style="width:auto;padding:10px 14px;background:linear-gradient(135deg,var(--r600),#f87171);box-shadow:0 4px 14px rgba(220,38,38,.28)" onclick="addPreventaAbonoPico()"><i class="ti ti-plus"></i>Registrar</button>
+        </div>
+        <div id="pv-abonos-pico" class="preventa-abono-list"></div>
+
+        <button class="btn-add btn-preventa-complete" id="pv-complete-btn" style="margin-top:16px" onclick="completarPreventa()" disabled><i class="ti ti-circle-check"></i>Marcar completado</button>
+        <div style="font-size:11.5px;color:var(--tm);margin-top:6px" id="pv-complete-hint">Completar requiere cliente 100% y PICO 100%.</div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- MODAL: EVENTO DE CALENDARIO -->
 <div class="overlay" id="cal-event-overlay">
@@ -3222,10 +3355,11 @@ async function ensureLegacyStatsCleared(){
 }
 
 // ── ESTADO ──
-let products=[], sales=[], deletedSales=[], orders=[], descuentos=[], gastos=[], categorias=[], discountCodes=[], stampCards=[], creditos=[], calendarEvents=[];
+let products=[], sales=[], deletedSales=[], orders=[], descuentos=[], gastos=[], categorias=[], discountCodes=[], stampCards=[], creditos=[], calendarEvents=[], preventaPedidos=[];
 let sortAsc={exsal:false,central:false,total:false};
 let activePid=null, activeSucursal=null;
-let unsubProd=null, unsubSales=null, unsubDeleted=null, unsubOrders=null, unsubRestock=null, unsubDescuentos=null, unsubGastos=null, unsubEstadisticas=null, unsubCategorias=null, unsubDiscountCodes=null, unsubStampCards=null, unsubCreditos=null, unsubCalendario=null;
+let unsubProd=null, unsubSales=null, unsubDeleted=null, unsubOrders=null, unsubRestock=null, unsubDescuentos=null, unsubGastos=null, unsubEstadisticas=null, unsubCategorias=null, unsubDiscountCodes=null, unsubStampCards=null, unsubCreditos=null, unsubCalendario=null, unsubPreventa=null;
+let preventaEditingId=null;
 let restockHistory=[];
 let restockPendingData=null;
 const today0=new Date();
@@ -3846,6 +3980,7 @@ function doSwitchTab(name,btn){
   if(name==='inv-restock'&&!restockLoaded) loadRestockHistory(true);
   if(name==='inv-creditos') startCreditosListener();
   if(name==='inv-calendario') startCalendarioListener();
+  if(name==='inv-preventa') startPreventaListener();
   if(name==='facturas') updateFacSedeChrome();
   if(name==='inv-orden') renderOrdenList();
   if(name==='pos-central'){
@@ -11813,6 +11948,430 @@ async function otorgarCredito(){
     console.error(e);
     setErr('No se pudo otorgar el crédito. Revisa permisos o conexión.');
     showToast('Error al otorgar créditos','ti-alert-circle');
+  }
+}
+
+// ══════════════════════════════════════════════
+//  PEDIDOS PREVENTA (solo inventario)
+// ══════════════════════════════════════════════
+/* PICO_PREVENTA_RULES_START
+ * Pedidos preventa: abonos cliente cuentan como venta del mes al registrarlos;
+ * abonos PICO cuentan como gasto; completar solo si ambos llegaron al 100%.
+ */
+function preventaSumAbonos(abonos){
+  return +((abonos||[]).reduce((s,a)=>s+(+a.monto||0),0)).toFixed(2);
+}
+function preventaClienteRestante(p){
+  const sub=+(p&&p.subtotalCliente||0);
+  return Math.max(0, +(sub-preventaSumAbonos(p&&p.abonosCliente)).toFixed(2));
+}
+function preventaPicoRestante(p){
+  const costo=+(p&&p.costoPico||0);
+  return Math.max(0, +(costo-preventaSumAbonos(p&&p.abonosPico)).toFixed(2));
+}
+function preventaClientePct(p){
+  const sub=+(p&&p.subtotalCliente||0);
+  if(sub<=0) return 0;
+  return Math.min(100, +((preventaSumAbonos(p&&p.abonosCliente)/sub)*100).toFixed(1));
+}
+function preventaPicoPct(p){
+  const costo=+(p&&p.costoPico||0);
+  if(costo<=0) return 0;
+  return Math.min(100, +((preventaSumAbonos(p&&p.abonosPico)/costo)*100).toFixed(1));
+}
+function preventaClienteCompleto(p){
+  return +(p&&p.subtotalCliente||0)>0 && preventaClienteRestante(p)<=0.001;
+}
+function preventaPicoCompleto(p){
+  return +(p&&p.costoPico||0)>0 && preventaPicoRestante(p)<=0.001;
+}
+function preventaPuedeCompletar(p){
+  return !!(p&&p.status!=='completed' && preventaClienteCompleto(p) && preventaPicoCompleto(p));
+}
+function preventaGananciaParcial(p){
+  return +(preventaSumAbonos(p&&p.abonosCliente)-preventaSumAbonos(p&&p.abonosPico)).toFixed(2);
+}
+function preventaContactoValido(nombre, telefono){
+  return !!(String(nombre||'').trim() || String(telefono||'').trim());
+}
+function preventaDefaultEta(fromDate){
+  const t=fromDate&&typeof fromDate.getTime==='function'?fromDate.getTime():NaN;
+  const d=Number.isFinite(t)?new Date(t):new Date();
+  d.setDate(d.getDate()+21);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function preventaTitulo(p){
+  const nom=String(p&&p.nombre||'').trim();
+  const tel=String(p&&p.telefono||'').trim();
+  if(nom&&tel) return nom+' · '+tel;
+  return nom||tel||'Sin contacto';
+}
+/* PICO_PREVENTA_RULES_END */
+
+function startPreventaListener(){
+  if(unsubPreventa){ renderPreventaList(); return; }
+  unsubPreventa=db.collection('pedidos-preventa').orderBy('createdAt','desc').onSnapshot(snap=>{
+    preventaPedidos=[];
+    snap.forEach(doc=>preventaPedidos.push({id:doc.id,...doc.data()}));
+    renderPreventaList();
+    if(preventaEditingId){
+      const p=preventaPedidos.find(x=>x.id===preventaEditingId);
+      if(p){
+        const detail=document.getElementById('pv-detail-block');
+        if(detail) detail.style.display='block';
+        refreshPreventaDetailUI(p);
+      }
+    }
+  },err=>{
+    console.warn('preventa listener:',err);
+    const list=document.getElementById('preventa-list');
+    if(list) list.innerHTML='<div class="sales-empty">Error al cargar preventas. ¿Reglas Firestore publicadas?</div>';
+  });
+}
+
+function renderPreventaKpis(){
+  const abiertos=preventaPedidos.filter(p=>(p.status||'open')!=='completed');
+  const set=(id,v)=>{const el=document.getElementById(id); if(el) el.textContent=v;};
+  set('preventa-kpi-abiertos', String(abiertos.length));
+  set('preventa-kpi-cli', fmt(abiertos.reduce((s,p)=>s+preventaClienteRestante(p),0)));
+  set('preventa-kpi-pico', fmt(abiertos.reduce((s,p)=>s+preventaPicoRestante(p),0)));
+  set('preventa-kpi-gan', fmt(abiertos.reduce((s,p)=>s+preventaGananciaParcial(p),0)));
+}
+
+function renderPreventaList(){
+  renderPreventaKpis();
+  const list=document.getElementById('preventa-list');
+  if(!list) return;
+  const q=_searchFold((document.getElementById('preventa-search')||{}).value||'');
+  const filtro=(document.getElementById('preventa-filter-status')||{}).value||'open';
+  let rows=preventaPedidos.slice();
+  if(filtro==='open') rows=rows.filter(p=>(p.status||'open')!=='completed');
+  else if(filtro==='completed') rows=rows.filter(p=>(p.status||'')==='completed');
+  if(q){
+    rows=rows.filter(p=>{
+      const hay=_searchFold([p.nombre,p.telefono,p.empresa,p.notas].filter(Boolean).join(' '));
+      return hay.includes(q);
+    });
+  }
+  if(!rows.length){
+    list.innerHTML='<div class="sales-empty">No hay pedidos preventa'+(filtro==='open'?' abiertos':'')+'</div>';
+    return;
+  }
+  list.innerHTML=rows.map(p=>{
+    const st=(p.status||'open')==='completed'?'completed':'open';
+    const cliPct=preventaClientePct(p);
+    const picoPct=preventaPicoPct(p);
+    const emp=p.empresa?esc(p.empresa):'';
+    const eta=p.fechaEstimada?esc(p.fechaEstimada):'—';
+    return `<div class="preventa-card" onclick="openPreventaModal('${p.id}')">
+      <div class="preventa-card-top">
+        <div>
+          <div class="preventa-card-title">${esc(preventaTitulo(p))}</div>
+          <div class="preventa-card-sub">${emp?emp+' · ':''}ETA ${eta} · Ganancia parcial ${fmt(preventaGananciaParcial(p))}</div>
+        </div>
+        <span class="preventa-status ${st}">${st==='completed'?'Completado':'Abierto'}</span>
+      </div>
+      <div class="preventa-meta-row">
+        <span>Cliente ${fmt(preventaSumAbonos(p.abonosCliente))} / ${fmt(p.subtotalCliente)}</span>
+        <span>PICO ${fmt(preventaSumAbonos(p.abonosPico))} / ${fmt(p.costoPico)}</span>
+      </div>
+      <div class="preventa-bars">
+        <div class="preventa-bar-block">
+          <label><span>Cliente</span><span>${cliPct}%</span></label>
+          <div class="preventa-bar-track"><div class="preventa-bar-fill cliente" style="width:${Math.min(100,cliPct)}%"></div></div>
+        </div>
+        <div class="preventa-bar-block">
+          <label><span>PICO tarjeta</span><span>${picoPct}%</span></label>
+          <div class="preventa-bar-track"><div class="preventa-bar-fill pico" style="width:${Math.min(100,picoPct)}%"></div></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openPreventaModal(id){
+  preventaEditingId=id||null;
+  const err=document.getElementById('pv-error');
+  if(err) err.textContent='';
+  const title=document.getElementById('preventa-modal-title');
+  const detail=document.getElementById('pv-detail-block');
+  const p=id?preventaPedidos.find(x=>x.id===id):null;
+  if(title) title.textContent=p?'Pedido preventa':'Nuevo pedido preventa';
+  document.getElementById('pv-nombre').value=p? (p.nombre||'') : '';
+  document.getElementById('pv-telefono').value=p? (p.telefono||'') : '';
+  document.getElementById('pv-empresa').value=p? (p.empresa||'') : '';
+  document.getElementById('pv-subtotal').value=p? (p.subtotalCliente||'') : '';
+  document.getElementById('pv-costo').value=p? (p.costoPico||'') : '';
+  document.getElementById('pv-eta').value=p&&p.fechaEstimada? p.fechaEstimada : preventaDefaultEta();
+  document.getElementById('pv-notas').value=p? (p.notas||'') : '';
+  if(detail) detail.style.display=p?'block':'none';
+  const done=p&&(p.status||'')==='completed';
+  ['pv-nombre','pv-telefono','pv-empresa','pv-subtotal','pv-costo','pv-eta','pv-notas'].forEach(fid=>{
+    const el=document.getElementById(fid);
+    if(el) el.disabled=!!done;
+  });
+  const saveBtn=document.getElementById('pv-save-btn');
+  if(saveBtn) saveBtn.style.display=done?'none':'flex';
+  const cliForm=document.getElementById('pv-cli-form');
+  const picoForm=document.getElementById('pv-pico-form');
+  if(cliForm) cliForm.style.display=done?'none':'flex';
+  if(picoForm) picoForm.style.display=done?'none':'flex';
+  if(p) refreshPreventaDetailUI(p);
+  const ov=document.getElementById('preventa-overlay');
+  ov.classList.add('open');
+}
+
+function closePreventaModal(){
+  document.getElementById('preventa-overlay').classList.remove('open');
+  preventaEditingId=null;
+}
+
+function refreshPreventaDetailUI(p){
+  if(!p) return;
+  const cliPct=preventaClientePct(p);
+  const picoPct=preventaPicoPct(p);
+  const setTxt=(id,v)=>{const el=document.getElementById(id); if(el) el.textContent=v;};
+  setTxt('pv-cli-pct-lbl', cliPct+'%');
+  setTxt('pv-pico-pct-lbl', picoPct+'%');
+  setTxt('pv-cli-sum', fmt(preventaSumAbonos(p.abonosCliente))+' / '+fmt(p.subtotalCliente)+' · resta '+fmt(preventaClienteRestante(p)));
+  setTxt('pv-pico-sum', fmt(preventaSumAbonos(p.abonosPico))+' / '+fmt(p.costoPico)+' · resta '+fmt(preventaPicoRestante(p)));
+  const cliBar=document.getElementById('pv-cli-bar');
+  const picoBar=document.getElementById('pv-pico-bar');
+  if(cliBar) cliBar.style.width=Math.min(100,cliPct)+'%';
+  if(picoBar) picoBar.style.width=Math.min(100,picoPct)+'%';
+  const cliList=document.getElementById('pv-abonos-cli');
+  const picoList=document.getElementById('pv-abonos-pico');
+  if(cliList){
+    const rows=p.abonosCliente||[];
+    cliList.innerHTML=rows.length? rows.slice().sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)).map(a=>
+      `<div class="preventa-abono-row"><span>${esc(a.date||'—')}</span><span class="monto-cli">${fmt(a.monto)}</span></div>`
+    ).join('') : '<div class="sales-empty" style="padding:12px">Sin abonos del cliente</div>';
+  }
+  if(picoList){
+    const rows=p.abonosPico||[];
+    picoList.innerHTML=rows.length? rows.slice().sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)).map(a=>
+      `<div class="preventa-abono-row"><span>${esc(a.date||'—')}</span><span class="monto-pico">${fmt(a.monto)}</span></div>`
+    ).join('') : '<div class="sales-empty" style="padding:12px">Sin pagos PICO a tarjeta</div>';
+  }
+  const btn=document.getElementById('pv-complete-btn');
+  const hint=document.getElementById('pv-complete-hint');
+  const done=(p.status||'')==='completed';
+  if(btn){
+    btn.disabled=!preventaPuedeCompletar(p);
+    btn.style.display=done?'none':'flex';
+  }
+  if(hint){
+    if(done) hint.textContent='Pedido completado.';
+    else if(preventaPuedeCompletar(p)) hint.textContent='Listo: ambos al 100%. Puedes marcar completado.';
+    else hint.textContent='Completar requiere cliente 100% y PICO 100%. Mientras tanto, los abonos ya cuentan en stats del mes.';
+  }
+}
+
+async function savePreventa(){
+  const err=document.getElementById('pv-error');
+  const nombre=document.getElementById('pv-nombre').value.trim();
+  const telefono=document.getElementById('pv-telefono').value.trim();
+  const empresa=document.getElementById('pv-empresa').value.trim();
+  const subtotal=parseFloat(document.getElementById('pv-subtotal').value);
+  const costo=parseFloat(document.getElementById('pv-costo').value);
+  const fechaEstimada=document.getElementById('pv-eta').value;
+  const notas=document.getElementById('pv-notas').value.trim();
+  if(!preventaContactoValido(nombre, telefono)){
+    err.textContent='Indica al menos nombre o teléfono.';
+    return;
+  }
+  if(isNaN(subtotal)||subtotal<=0){ err.textContent='Subtotal del cliente inválido.'; return; }
+  if(isNaN(costo)||costo<=0){ err.textContent='Costo PICO (tarjeta) inválido.'; return; }
+  err.textContent='';
+  const user=firebase.auth().currentUser;
+  const now=Date.now();
+  try{
+    if(preventaEditingId){
+      const existing=preventaPedidos.find(x=>x.id===preventaEditingId);
+      if(existing&&(existing.status||'')==='completed'){
+        err.textContent='No se puede editar un pedido completado.';
+        return;
+      }
+      const pagadoCli=preventaSumAbonos(existing&&existing.abonosCliente);
+      const pagadoPico=preventaSumAbonos(existing&&existing.abonosPico);
+      if(subtotal+0.001<pagadoCli){ err.textContent='El subtotal no puede ser menor a lo ya abonado por el cliente ('+fmt(pagadoCli)+').'; return; }
+      if(costo+0.001<pagadoPico){ err.textContent='El costo PICO no puede ser menor a lo ya pagado a la tarjeta ('+fmt(pagadoPico)+').'; return; }
+      await db.collection('pedidos-preventa').doc(preventaEditingId).update({
+        nombre, telefono, empresa, notas, fechaEstimada:fechaEstimada||'',
+        subtotalCliente:+subtotal.toFixed(2),
+        costoPico:+costo.toFixed(2),
+        updatedAt:now
+      });
+      showToast('Preventa actualizado','ti-device-floppy');
+    } else {
+      const ref=db.collection('pedidos-preventa').doc();
+      const nuevo={
+        id:ref.id,
+        nombre, telefono, empresa, notas,
+        subtotalCliente:+subtotal.toFixed(2),
+        costoPico:+costo.toFixed(2),
+        fechaEstimada:fechaEstimada||preventaDefaultEta(),
+        abonosCliente:[],
+        abonosPico:[],
+        status:'open',
+        completedAt:null,
+        createdAt:now,
+        updatedAt:now,
+        createdBy:user?user.email:'Desconocido'
+      };
+      const {id,...firestoreData}=nuevo;
+      await ref.set(firestoreData);
+      preventaEditingId=ref.id;
+      if(!preventaPedidos.some(x=>x.id===ref.id)) preventaPedidos.unshift(nuevo);
+      showToast('Preventa creado','ti-plus');
+      const detail=document.getElementById('pv-detail-block');
+      if(detail) detail.style.display='block';
+      const title=document.getElementById('preventa-modal-title');
+      if(title) title.textContent='Pedido preventa';
+      refreshPreventaDetailUI(nuevo);
+      renderPreventaList();
+    }
+    const p=preventaPedidos.find(x=>x.id===preventaEditingId);
+    if(p) refreshPreventaDetailUI(p);
+  }catch(e){
+    console.error('savePreventa',e);
+    err.textContent='Error al guardar. ¿Permisos admin / reglas?';
+  }
+}
+
+function fillPreventaAbonoCli100(){
+  const p=preventaPedidos.find(x=>x.id===preventaEditingId);
+  if(!p) return;
+  document.getElementById('pv-abono-cli').value=preventaClienteRestante(p).toFixed(2);
+}
+function fillPreventaAbonoPico100(){
+  const p=preventaPedidos.find(x=>x.id===preventaEditingId);
+  if(!p) return;
+  document.getElementById('pv-abono-pico').value=preventaPicoRestante(p).toFixed(2);
+}
+
+async function addPreventaAbonoCliente(){
+  const p=preventaPedidos.find(x=>x.id===preventaEditingId);
+  if(!p){ showToast('Guarda el pedido primero','ti-alert-circle'); return; }
+  if((p.status||'')==='completed'){ showToast('Pedido ya completado','ti-alert-circle'); return; }
+  const montoStr=document.getElementById('pv-abono-cli').value;
+  const monto=parseFloat(montoStr);
+  if(montoStr===''||isNaN(monto)||monto<=0){ showToast('Monto de abono inválido','ti-alert-circle'); return; }
+  const rest=preventaClienteRestante(p);
+  if(monto-rest>0.009){ showToast('El abono supera lo pendiente ('+fmt(rest)+')','ti-alert-circle'); return; }
+  const ts=Date.now();
+  const mes=getMonthKey();
+  const fecha=new Date().toLocaleDateString('es');
+  const montoFix=+monto.toFixed(2);
+  const user=firebase.auth().currentUser;
+  const sellerEmail=user?user.email:'Desconocido';
+  const abonoId='ac'+ts.toString(36)+Math.random().toString(36).slice(2,5);
+  const ventaRef=db.collection('ventas').doc();
+  const abono={
+    id:abonoId, monto:montoFix, date:fecha, timestamp:ts, mes,
+    ventaId:ventaRef.id, tipo:'cliente'
+  };
+  const label=preventaTitulo(p);
+  const ventaData={
+    orderNumber:'PREV-'+String(ts).slice(-6),
+    items:[{
+      pid:null, productName:'Preventa · '+label, qty:1,
+      precioUnit:montoFix, costTotal:0, total:montoFix,
+      descPct:0, descNombre:'', subtotal:montoFix
+    }],
+    qty:1, costTotal:0, total:montoFix,
+    seller:sellerEmail, sucursal:'central',
+    date:fecha, timestamp:ts, mes,
+    fromPreventa:p.id, tipo:'preventa-abono-cliente',
+    clienteNombre:p.nombre||'', clienteTelefono:p.telefono||'', clienteEmpresa:p.empresa||''
+  };
+  const INC=firebase.firestore.FieldValue.increment;
+  try{
+    const batch=db.batch();
+    batch.set(ventaRef, ventaData);
+    batch.update(db.collection('estadisticas').doc(statDocIdFor('central')),{
+      'ventas':INC(montoFix),
+      'numero de ventas':INC(1)
+    });
+    batch.update(db.collection('pedidos-preventa').doc(p.id),{
+      abonosCliente:firebase.firestore.FieldValue.arrayUnion(abono),
+      updatedAt:ts
+    });
+    await batch.commit();
+    document.getElementById('pv-abono-cli').value='';
+    showToast('Abono cliente = venta del mes','ti-receipt');
+  }catch(e){
+    console.error('addPreventaAbonoCliente',e);
+    showToast('Error al registrar abono cliente','ti-alert-circle');
+  }
+}
+
+async function addPreventaAbonoPico(){
+  const p=preventaPedidos.find(x=>x.id===preventaEditingId);
+  if(!p){ showToast('Guarda el pedido primero','ti-alert-circle'); return; }
+  if((p.status||'')==='completed'){ showToast('Pedido ya completado','ti-alert-circle'); return; }
+  const montoStr=document.getElementById('pv-abono-pico').value;
+  const monto=parseFloat(montoStr);
+  if(montoStr===''||isNaN(monto)||monto<=0){ showToast('Monto de pago PICO inválido','ti-alert-circle'); return; }
+  const rest=preventaPicoRestante(p);
+  if(monto-rest>0.009){ showToast('El pago supera lo pendiente a la tarjeta ('+fmt(rest)+')','ti-alert-circle'); return; }
+  const ts=Date.now();
+  const mes=getMonthKey();
+  const fecha=new Date().toLocaleDateString('es');
+  const montoFix=+monto.toFixed(2);
+  const abonoId='ap'+ts.toString(36)+Math.random().toString(36).slice(2,5);
+  const gastoRef=db.collection('gastos').doc();
+  const abono={
+    id:abonoId, monto:montoFix, date:fecha, timestamp:ts, mes,
+    gastoId:gastoRef.id, tipo:'pico'
+  };
+  const label=preventaTitulo(p);
+  const gastoData={
+    nombre:'Preventa tarjeta · '+label,
+    monto:montoFix,
+    sucursal:'central',
+    mes, timestamp:ts, date:fecha,
+    fromPreventa:p.id, tipo:'preventa-abono-pico'
+  };
+  const INC=firebase.firestore.FieldValue.increment;
+  try{
+    const batch=db.batch();
+    batch.set(gastoRef, gastoData);
+    batch.update(db.collection('estadisticas').doc(statDocIdFor('central')),{
+      'costos':INC(montoFix)
+    });
+    batch.update(db.collection('pedidos-preventa').doc(p.id),{
+      abonosPico:firebase.firestore.FieldValue.arrayUnion(abono),
+      updatedAt:ts
+    });
+    await batch.commit();
+    document.getElementById('pv-abono-pico').value='';
+    showToast('Pago PICO = gasto del mes','ti-coin-off');
+  }catch(e){
+    console.error('addPreventaAbonoPico',e);
+    showToast('Error al registrar pago PICO','ti-alert-circle');
+  }
+}
+
+async function completarPreventa(){
+  const p=preventaPedidos.find(x=>x.id===preventaEditingId);
+  if(!p) return;
+  if(!preventaPuedeCompletar(p)){
+    showToast('Falta llegar al 100% cliente y PICO','ti-alert-circle');
+    return;
+  }
+  if(!confirm('¿Marcar este preventa como completado?\n\nLos abonos ya contaron en ventas/gastos del mes; completar no vuelve a sumar stats.')) return;
+  try{
+    await db.collection('pedidos-preventa').doc(p.id).update({
+      status:'completed',
+      completedAt:Date.now(),
+      updatedAt:Date.now()
+    });
+    showToast('Preventa completado','ti-circle-check');
+    closePreventaModal();
+  }catch(e){
+    console.error('completarPreventa',e);
+    showToast('Error al completar','ti-alert-circle');
   }
 }
 
