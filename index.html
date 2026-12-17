@@ -161,6 +161,16 @@ html,body{min-height:100vh;font-family:'Plus Jakarta Sans',-apple-system,BlinkMa
 .extra-img-prev img{height:62px;width:100%;object-fit:contain}
 .btn-extra-img{margin-top:8px;padding:8px 12px;background:var(--wh);border:1.5px dashed var(--b200);border-radius:var(--rsm);font-size:12.5px;font-weight:600;color:var(--ts);cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
 .btn-extra-img:hover{border-color:var(--b300);color:var(--b600);background:var(--b50)}
+.img-url-row{display:flex;gap:8px;align-items:center}
+.img-url-row input[type="url"]{flex:1;min-width:0}
+.btn-upload-img{flex-shrink:0;padding:9px 12px;background:var(--wh);border:1.5px solid var(--b200);border-radius:var(--rsm);font-size:12px;font-weight:600;color:var(--b600);cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn-upload-img:hover{border-color:var(--b400);background:var(--b50)}
+.btn-upload-img:disabled{opacity:.55;cursor:not-allowed}
+.btn-upload-img.btn-upload-img-sm{padding:7px 9px;font-size:11.5px}
+#img-upload-overlay .modal-box{max-width:440px}
+.img-upload-preview{width:100%;max-height:180px;object-fit:contain;border-radius:10px;border:1.5px solid var(--b100);background:var(--b50);display:block;margin:0 auto 12px}
+.img-upload-url-preview{font-size:12px;color:var(--ts);word-break:break-all;background:var(--b50);border:1px solid var(--b100);border-radius:8px;padding:8px 10px;margin-top:6px}
+.img-upload-hint{font-size:11px;color:var(--tm);margin-top:8px;line-height:1.4}
 .field label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--tm);margin-bottom:5px}
 .field input,.field textarea,.field select{width:100%;background:var(--b50);border:1.5px solid var(--b100);border-radius:var(--rsm);padding:9px 13px;font-size:14px;font-family:inherit;color:var(--tp);outline:none;transition:border-color var(--tr),box-shadow var(--tr)}
 .field select{cursor:pointer}
@@ -952,6 +962,7 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-functions-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.9.2/lib/qr-code-styling.js"></script>
@@ -1123,11 +1134,12 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
           <div class="field"><label>Categoría</label><select id="exsal-f-cat" class="cat-select"><option value="">— Sin categoría —</option></select></div>
           <div class="field">
             <label><i class="ti ti-photo" style="margin-right:4px;font-size:12px"></i>URL de imagen <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional · portada)</span></label>
-            <div style="position:relative">
-              <input type="url" id="exsal-f-imageurl" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off" oninput="previewImg('exsal')" style="padding-right:38px">
-              <div id="exsal-f-imgpreview" style="display:none;margin-top:6px;border-radius:8px;overflow:hidden;border:1.5px solid var(--b100);background:var(--b50);height:72px;display:none;align-items:center;justify-content:center">
-                <img id="exsal-f-imgthumb" src="" alt="Preview" style="height:70px;width:100%;object-fit:contain">
-              </div>
+            <div class="img-url-row">
+              <input type="url" id="exsal-f-imageurl" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off" oninput="previewImg('exsal')">
+              <button type="button" class="btn-upload-img" title="Subir foto a picosv.com/imagenes" onclick="pickProductImageUpload({inputId:'exsal-f-imageurl',nameInputId:'exsal-f-name',previewSuc:'exsal'})"><i class="ti ti-upload"></i>Subir</button>
+            </div>
+            <div id="exsal-f-imgpreview" style="display:none;margin-top:6px;border-radius:8px;overflow:hidden;border:1.5px solid var(--b100);background:var(--b50);height:72px;align-items:center;justify-content:center">
+              <img id="exsal-f-imgthumb" src="" alt="Preview" style="height:70px;width:100%;object-fit:contain">
             </div>
           </div>
           <div class="field">
@@ -1318,11 +1330,12 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
           <div class="field"><label>Categoría</label><select id="central-f-cat" class="cat-select"><option value="">— Sin categoría —</option></select></div>
           <div class="field">
             <label><i class="ti ti-photo" style="margin-right:4px;font-size:12px"></i>URL de imagen <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional · portada)</span></label>
-            <div style="position:relative">
-              <input type="url" id="central-f-imageurl" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off" oninput="previewImg('central')" style="padding-right:38px">
-              <div id="central-f-imgpreview" style="display:none;margin-top:6px;border-radius:8px;overflow:hidden;border:1.5px solid var(--b100);background:var(--b50);height:72px;display:none;align-items:center;justify-content:center">
-                <img id="central-f-imgthumb" src="" alt="Preview" style="height:70px;width:100%;object-fit:contain">
-              </div>
+            <div class="img-url-row">
+              <input type="url" id="central-f-imageurl" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off" oninput="previewImg('central')">
+              <button type="button" class="btn-upload-img" title="Subir foto a picosv.com/imagenes" onclick="pickProductImageUpload({inputId:'central-f-imageurl',nameInputId:'central-f-name',previewSuc:'central'})"><i class="ti ti-upload"></i>Subir</button>
+            </div>
+            <div id="central-f-imgpreview" style="display:none;margin-top:6px;border-radius:8px;overflow:hidden;border:1.5px solid var(--b100);background:var(--b50);height:72px;align-items:center;justify-content:center">
+              <img id="central-f-imgthumb" src="" alt="Preview" style="height:70px;width:100%;object-fit:contain">
             </div>
           </div>
           <div class="field">
@@ -1519,11 +1532,12 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
           <div class="field"><label>Categoría</label><select id="total-f-cat" class="cat-select"><option value="">— Sin categoría —</option></select></div>
           <div class="field">
             <label><i class="ti ti-photo" style="margin-right:4px;font-size:12px"></i>URL de imagen <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional · portada)</span></label>
-            <div style="position:relative">
-              <input type="url" id="total-f-imageurl" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off" oninput="previewImg('total')" style="padding-right:38px">
-              <div id="total-f-imgpreview" style="display:none;margin-top:6px;border-radius:8px;overflow:hidden;border:1.5px solid var(--b100);background:var(--b50);height:72px;display:none;align-items:center;justify-content:center">
-                <img id="total-f-imgthumb" src="" alt="Preview" style="height:70px;width:100%;object-fit:contain">
-              </div>
+            <div class="img-url-row">
+              <input type="url" id="total-f-imageurl" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off" oninput="previewImg('total')">
+              <button type="button" class="btn-upload-img" title="Subir foto a picosv.com/imagenes" onclick="pickProductImageUpload({inputId:'total-f-imageurl',nameInputId:'total-f-name',previewSuc:'total'})"><i class="ti ti-upload"></i>Subir</button>
+            </div>
+            <div id="total-f-imgpreview" style="display:none;margin-top:6px;border-radius:8px;overflow:hidden;border:1.5px solid var(--b100);background:var(--b50);height:72px;align-items:center;justify-content:center">
+              <img id="total-f-imgthumb" src="" alt="Preview" style="height:70px;width:100%;object-fit:contain">
             </div>
           </div>
           <div class="field">
@@ -2653,6 +2667,33 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
   </div>
 </div>
 
+<!-- MODAL: SUBIR FOTO → imagenes/ (GitHub / picosv.com) -->
+<div class="overlay" id="img-upload-overlay" onclick="if(event.target===this)closeImgUploadModal()">
+  <div class="modal-box">
+    <div class="pm-header">
+      <div class="pm-name"><i class="ti ti-photo-up" style="margin-right:6px"></i>Subir foto a la tienda</div>
+      <div class="pm-desc">Se guarda en picosv.com/imagenes/ (GitHub). El link suele verse en ~1 min.</div>
+    </div>
+    <div class="edit-body">
+      <img id="img-upload-preview" class="img-upload-preview" alt="Vista previa" src="">
+      <div class="field">
+        <label>Nombre del archivo <span style="font-weight:400;text-transform:none;letter-spacing:0">(editable · define la URL)</span></label>
+        <input type="text" id="img-upload-filename" autocomplete="off" placeholder="Interruptor-basculante-rojo-negro" oninput="syncImgUploadFilenamePreview()">
+        <div class="img-upload-url-preview" id="img-upload-url-preview">https://picosv.com/imagenes/</div>
+        <button type="button" class="btn-extra-img" style="margin-top:8px" onclick="resetImgUploadFilenameFromProduct()"><i class="ti ti-refresh"></i>Usar nombre del producto</button>
+      </div>
+      <div class="img-upload-hint">Extensión fija <strong>.jpeg</strong>. Se permiten tildes y ñ. Max ~2800px, calidad 93.</div>
+      <div class="del-actions" style="margin-top:16px">
+        <button type="button" class="btn-secondary" onclick="closeImgUploadModal()">Cancelar</button>
+        <button type="button" class="btn-auth" style="width:auto;padding:10px 18px;border-radius:var(--rsm)" id="img-upload-confirm" onclick="confirmImgUpload(false)">
+          <i class="ti ti-cloud-upload"></i> Subir
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<input type="file" id="img-upload-file" accept="image/*" style="display:none" onchange="onImgUploadFilePicked(event)">
+
 <!-- MODAL: EDITAR -->
 <div class="overlay" id="edit-overlay">
   <div class="modal-box">
@@ -2674,7 +2715,10 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
       </div>
       <div class="field">
         <label><i class="ti ti-photo" style="margin-right:4px;font-size:12px"></i>URL de imagen <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional · portada)</span></label>
-        <input type="url" id="edit-imageurl" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off" oninput="previewEditImg()">
+        <div class="img-url-row">
+          <input type="url" id="edit-imageurl" placeholder="https://ejemplo.com/imagen.jpg" autocomplete="off" oninput="previewEditImg()">
+          <button type="button" class="btn-upload-img" title="Subir foto a picosv.com/imagenes" onclick="pickProductImageUpload({inputId:'edit-imageurl',nameInputId:'edit-name',previewEdit:true})"><i class="ti ti-upload"></i>Subir</button>
+        </div>
         <div id="edit-imgpreview" style="display:none;margin-top:6px;border-radius:8px;overflow:hidden;border:1.5px solid var(--b100);background:var(--b50);height:72px;align-items:center;justify-content:center">
           <img id="edit-imgthumb" src="" alt="Preview" style="height:70px;width:100%;object-fit:contain">
         </div>
@@ -4293,9 +4337,11 @@ function renderExtraImageRows(base, urls){
   arr.forEach((_,i)=>previewExtraImageRow(base,i));
 }
 function extraImageRowHtml(base,i,url){
+  const nameId=base==='edit'?'edit-name':(base.replace(/-f$/,'')+'-f-name');
   return `<div class="extra-img-row" data-extra-idx="${i}">`+
     `<div class="extra-img-row-top">`+
       `<input type="url" data-extra-img="1" placeholder="https://ejemplo.com/otra-foto.jpg" value="${esc(url||'')}" autocomplete="off" oninput="previewExtraImageRow('${base}',${i})">`+
+      `<button type="button" class="btn-upload-img btn-upload-img-sm" title="Subir foto" onclick="pickProductImageUpload({extraBase:'${base}',extraIdx:${i},nameInputId:'${nameId}'})"><i class="ti ti-upload"></i></button>`+
       `<button type="button" class="extra-img-row-rm" title="Quitar" onclick="removeExtraImageRow('${base}',${i})"><i class="ti ti-x"></i></button>`+
     `</div>`+
     `<div class="extra-img-prev" id="${base}-extra-prev-${i}"><img alt="Preview" src=""></div>`+
@@ -4347,6 +4393,208 @@ function applyExtraImagesToData(data, urls, primaryUrl, {asDelete}={}){
   else if(asDelete) data.imageUrls=firebase.firestore.FieldValue.delete();
 }
 /* PICO_EXTRA_IMAGES_END */
+
+/* PICO_PRODUCT_IMAGE_UPLOAD_START
+ * Sube JPEG a GitHub imagenes/ vía callable uploadProductImage (admin).
+ * Compresión cliente: max ~2800px, q93. Nombre editable → URL picosv.com/imagenes/…
+ */
+const PICO_IMG_SITE='https://picosv.com';
+const PICO_IMG_MAX_SIDE=2800;
+const PICO_IMG_JPEG_Q=0.93;
+const PICO_IMG_RESERVED=new Set(['holiday','.gitkeep']);
+let _imgUploadCtx=null; // { inputId?, previewSuc?, previewEdit?, extraBase?, extraIdx?, nameHint, dataUrl, base64 }
+
+function sanitizeProductImageFilename(raw){
+  let name=String(raw==null?'':raw).trim();
+  name=name.replace(/\\/g,'/');
+  const slash=name.lastIndexOf('/');
+  if(slash>=0) name=name.slice(slash+1);
+  name=name.replace(/^\.+/,'');
+  name=name.replace(/\.(jpe?g|png|webp|gif|heic|heif|bmp|tiff?)$/i,'');
+  name=name.replace(/\s+/g,'-')
+    .replace(/[^\p{L}\p{N}_-]+/gu,'-')
+    .replace(/-+/g,'-')
+    .replace(/^-+|-+$/g,'');
+  if(!name||PICO_IMG_RESERVED.has(name.toLowerCase())) return '';
+  const basename=name.slice(0,120)+'.jpeg';
+  if(basename.startsWith('.')||basename.includes('/')||basename.includes('\\')) return '';
+  return basename;
+}
+function productImagePublicUrl(filename){
+  return PICO_IMG_SITE+'/imagenes/'+filename;
+}
+function suggestProductImageFilename(hint){
+  const fromHint=sanitizeProductImageFilename(hint||'');
+  if(fromHint) return fromHint;
+  return sanitizeProductImageFilename('producto')||'producto.jpeg';
+}
+function compressProductImageFile(file){
+  return new Promise((resolve,reject)=>{
+    if(!file||!/^image\//.test(file.type||'')){
+      reject(new Error('Solo imágenes'));
+      return;
+    }
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error('No se pudo leer el archivo'));
+    reader.onload=()=>{
+      const img=new Image();
+      img.onerror=()=>reject(new Error('Imagen inválida'));
+      img.onload=()=>{
+        let w=img.width||0, h=img.height||0;
+        if(!w||!h){ reject(new Error('Imagen sin tamaño')); return; }
+        const maxSide=Math.max(w,h);
+        if(maxSide>PICO_IMG_MAX_SIDE){
+          const scale=PICO_IMG_MAX_SIDE/maxSide;
+          w=Math.round(w*scale);
+          h=Math.round(h*scale);
+        }
+        const canvas=document.createElement('canvas');
+        canvas.width=w;
+        canvas.height=h;
+        const ctx=canvas.getContext('2d');
+        if(!ctx){ reject(new Error('Canvas no disponible')); return; }
+        ctx.drawImage(img,0,0,w,h);
+        let dataUrl;
+        try{ dataUrl=canvas.toDataURL('image/jpeg', PICO_IMG_JPEG_Q); }
+        catch(e){ reject(e); return; }
+        const base64=(dataUrl.split(',')[1]||'');
+        if(!base64){ reject(new Error('No se pudo comprimir')); return; }
+        resolve({ dataUrl, base64, width:w, height:h });
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function pickProductImageUpload(opts){
+  _imgUploadCtx=Object.assign({ inputId:null, previewSuc:null, previewEdit:false, extraBase:null, extraIdx:null, nameHint:'' }, opts||{});
+  const nameEl=_imgUploadCtx.nameInputId?document.getElementById(_imgUploadCtx.nameInputId):null;
+  _imgUploadCtx.nameHint=(nameEl&&nameEl.value)||'';
+  const fileEl=document.getElementById('img-upload-file');
+  if(!fileEl){ showToast('No se encontró el selector de archivo','ti-alert-circle'); return; }
+  fileEl.value='';
+  fileEl.click();
+}
+async function onImgUploadFilePicked(ev){
+  const file=ev&&ev.target&&ev.target.files&&ev.target.files[0];
+  if(!file){ _imgUploadCtx=null; return; }
+  if(!_imgUploadCtx){ showToast('Vuelve a pulsar Subir','ti-alert-circle'); return; }
+  try{
+    showToast('Comprimiendo foto…','ti-loader');
+    const out=await compressProductImageFile(file);
+    _imgUploadCtx.dataUrl=out.dataUrl;
+    _imgUploadCtx.base64=out.base64;
+    const fromFile=sanitizeProductImageFilename((file.name||'').replace(/\.[^.]+$/,''));
+    const suggested=suggestProductImageFilename(_imgUploadCtx.nameHint||fromFile||'producto');
+    openImgUploadModal(suggested);
+  }catch(e){
+    console.error(e);
+    showToast(e.message||'No se pudo leer la imagen','ti-alert-circle');
+    _imgUploadCtx=null;
+  }finally{
+    if(ev&&ev.target) ev.target.value='';
+  }
+}
+function openImgUploadModal(suggestedFilename){
+  const overlay=document.getElementById('img-upload-overlay');
+  const preview=document.getElementById('img-upload-preview');
+  const nameInput=document.getElementById('img-upload-filename');
+  if(!overlay||!preview||!nameInput||!_imgUploadCtx) return;
+  preview.src=_imgUploadCtx.dataUrl||'';
+  const bare=String(suggestedFilename||'').replace(/\.jpeg$/i,'');
+  nameInput.value=bare;
+  syncImgUploadFilenamePreview();
+  overlay.classList.add('open');
+}
+function closeImgUploadModal(){
+  const overlay=document.getElementById('img-upload-overlay');
+  if(overlay) overlay.classList.remove('open');
+  _imgUploadCtx=null;
+  const preview=document.getElementById('img-upload-preview');
+  if(preview) preview.src='';
+  const btn=document.getElementById('img-upload-confirm');
+  if(btn){ btn.disabled=false; btn.innerHTML='<i class="ti ti-cloud-upload"></i> Subir'; }
+}
+function syncImgUploadFilenamePreview(){
+  const nameInput=document.getElementById('img-upload-filename');
+  const prev=document.getElementById('img-upload-url-preview');
+  if(!nameInput||!prev) return;
+  const fn=sanitizeProductImageFilename(nameInput.value);
+  prev.textContent=fn?productImagePublicUrl(fn):(PICO_IMG_SITE+'/imagenes/…');
+}
+function resetImgUploadFilenameFromProduct(){
+  const nameInput=document.getElementById('img-upload-filename');
+  if(!nameInput||!_imgUploadCtx) return;
+  const suggested=suggestProductImageFilename(_imgUploadCtx.nameHint||'producto');
+  nameInput.value=String(suggested).replace(/\.jpeg$/i,'');
+  syncImgUploadFilenamePreview();
+}
+function applyUploadedImageUrl(url){
+  if(!_imgUploadCtx||!url) return;
+  if(_imgUploadCtx.extraBase!=null&&_imgUploadCtx.extraIdx!=null){
+    const list=document.getElementById(_imgUploadCtx.extraBase+'-extra-imgs');
+    if(!list) return;
+    const row=list.querySelector(`.extra-img-row[data-extra-idx="${_imgUploadCtx.extraIdx}"]`);
+    const input=row&&row.querySelector('input[data-extra-img]');
+    if(input){
+      input.value=url;
+      previewExtraImageRow(_imgUploadCtx.extraBase,_imgUploadCtx.extraIdx);
+    }
+    return;
+  }
+  if(_imgUploadCtx.inputId){
+    const input=document.getElementById(_imgUploadCtx.inputId);
+    if(input){
+      input.value=url;
+      if(_imgUploadCtx.previewEdit) previewEditImg();
+      else if(_imgUploadCtx.previewSuc) previewImg(_imgUploadCtx.previewSuc);
+    }
+  }
+}
+async function confirmImgUpload(overwrite, sha){
+  if(!_imgUploadCtx||!_imgUploadCtx.base64){
+    showToast('No hay imagen para subir','ti-alert-circle');
+    return;
+  }
+  const nameInput=document.getElementById('img-upload-filename');
+  const filename=sanitizeProductImageFilename(nameInput&&nameInput.value);
+  if(!filename){
+    showToast('Nombre de archivo inválido','ti-alert-circle');
+    return;
+  }
+  if(!auth.currentUser){
+    showToast('Debes iniciar sesión','ti-alert-circle');
+    return;
+  }
+  const btn=document.getElementById('img-upload-confirm');
+  if(btn){ btn.disabled=true; btn.innerHTML='<span class="auth-spinner" style="display:inline-block;border-color:rgba(255,255,255,.35);border-top-color:#fff"></span> Subiendo…'; }
+  try{
+    const fn=firebase.functions().httpsCallable('uploadProductImage');
+    const payload={ filename, imageBase64:_imgUploadCtx.base64, overwrite:!!overwrite };
+    if(overwrite&&sha) payload.sha=sha;
+    const res=await fn(payload);
+    const data=(res&&res.data)||{};
+    if(data.conflict){
+      if(btn){ btn.disabled=false; btn.innerHTML='<i class="ti ti-cloud-upload"></i> Subir'; }
+      const ok=window.confirm('Ya existe '+filename+' en GitHub.\n\n¿Reemplazar la foto?\n\n'+ (data.existingUrl||productImagePublicUrl(filename)));
+      if(ok) return confirmImgUpload(true, data.sha);
+      return;
+    }
+    if(!data.ok||!data.url){
+      throw new Error('Respuesta inesperada del servidor');
+    }
+    applyUploadedImageUrl(data.url);
+    closeImgUploadModal();
+    showToast('Foto lista · el link suele verse en ~1 min','ti-check');
+  }catch(e){
+    console.error(e);
+    const msg=(e&&e.message)||'No se pudo subir la foto';
+    const clean=String(msg).replace(/^Firebase:\s*/i,'').replace(/\s*\([^)]*\)\s*$/,'');
+    showToast(clean||'No se pudo subir la foto','ti-alert-circle');
+    if(btn){ btn.disabled=false; btn.innerHTML='<i class="ti ti-cloud-upload"></i> Subir'; }
+  }
+}
+/* PICO_PRODUCT_IMAGE_UPLOAD_END */
 
 document.addEventListener('DOMContentLoaded',()=>{
   ['central','total'].forEach(suc=>{
