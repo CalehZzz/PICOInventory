@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Inventario Electrónica</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -448,6 +451,21 @@ html,body{min-height:100vh;font-family:'Plus Jakarta Sans',-apple-system,BlinkMa
 .toast.show{opacity:1;transform:translateY(0)}
 .toast .toast-msg{line-height:1.35}
 .toast .ti-loader{animation:spin .7s linear infinite;flex-shrink:0}
+/* Progreso de subida de foto: banner propio (no depende del toast de 2.8s) */
+.img-upload-progress{
+  position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%) translateY(12px);
+  z-index:20000;display:none;align-items:center;gap:12px;
+  background:var(--b600);color:#fff;padding:14px 18px;border-radius:14px;
+  box-shadow:0 10px 32px rgba(15,63,99,.4);max-width:min(420px,calc(100vw - 24px));
+  font-weight:600;opacity:0;pointer-events:none;
+  transition:opacity .2s ease,transform .2s ease
+}
+.img-upload-progress.show{display:flex;opacity:1;transform:translateX(-50%) translateY(0)}
+.img-upload-progress .ti-loader{animation:spin .7s linear infinite;flex-shrink:0;font-size:22px}
+.img-upload-progress-text{min-width:0;line-height:1.3}
+.img-upload-progress-phase{font-size:14px}
+.img-upload-progress-eta{font-size:12.5px;font-weight:500;opacity:.92;margin-top:3px}
 
 /* ── FACTURACIÓN ── */
 .sale-row-select{cursor:pointer}
@@ -3196,8 +3214,17 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
 <button class="cart-fab" id="cart-fab" onclick="toggleCartPanel(true)"><i class="ti ti-shopping-cart"></i>Ventas <span class="cart-fab-badge" id="cart-fab-count">0</span></button>
 
 <div class="toast" id="toast"></div>
+<div class="img-upload-progress" id="img-upload-progress" role="status" aria-live="polite" aria-atomic="true">
+  <i class="ti ti-loader" aria-hidden="true"></i>
+  <div class="img-upload-progress-text">
+    <div class="img-upload-progress-phase" id="img-upload-progress-phase">Trabajando…</div>
+    <div class="img-upload-progress-eta" id="img-upload-progress-eta">Calculando tiempo…</div>
+  </div>
+</div>
 
 <script>
+// Build stamp — bump when shipping upload UX so stale-cache checks work
+const PICO_INV_BUILD='pic16-progress-banner-2026-12-18';
 // ── FIREBASE ──
 const firebaseConfig={apiKey:"AIzaSyBrcUAuy-X43Rq8i_RJ7VUy97siQ90_gqQ",authDomain:"pico-6c040.firebaseapp.com",projectId:"pico-6c040",storageBucket:"pico-6c040.firebasestorage.app",messagingSenderId:"566388158042",appId:"1:566388158042:web:0642d5d533a9f59cd2b263",measurementId:"G-EN9QFLSHM8"};
 firebase.initializeApp(firebaseConfig);
@@ -3997,10 +4024,12 @@ function showToast(msg,icon='ti-check',opts){
 }
 function clearProgressToast(){
   const t=document.getElementById('toast');
-  if(!t) return;
-  if(t._etaIv){ clearInterval(t._etaIv); t._etaIv=null; }
-  clearTimeout(t._t); t._t=null;
-  if(t._persist){ t.classList.remove('show'); t._persist=false; }
+  if(t){
+    if(t._etaIv){ clearInterval(t._etaIv); t._etaIv=null; }
+    clearTimeout(t._t); t._t=null;
+    if(t._persist){ t.classList.remove('show'); t._persist=false; }
+  }
+  hideImgUploadProgressBanner();
 }
 function getStock(p,suc){
   // Stock unificado: productos.stock.
@@ -4829,31 +4858,77 @@ function estimateImgUploadSeconds(base64Len){
   const mb=bytes/(1024*1024);
   return Math.max(8, Math.min(120, Math.round(8+mb*28)));
 }
+let _imgUploadProgressIv=null;
+function hideImgUploadProgressBanner(){
+  if(_imgUploadProgressIv){ clearInterval(_imgUploadProgressIv); _imgUploadProgressIv=null; }
+  const bar=document.getElementById('img-upload-progress');
+  if(bar) bar.classList.remove('show');
+}
 /**
- * Toast persistente con ETA que cuenta hacia abajo mientras corre compress/upload.
+ * Banner fijo (z-index alto) + toast persistente de respaldo.
+ * El toast compartido a veces se pierde en móvil/caché vieja; el banner no auto-oculta.
  * phaseLabel ej. "Comprimiendo foto…" / "Subiendo foto…"
- * Actualiza el texto in-place (sin recrear el toast) para no matar el interval.
  */
 function showImgUploadProgressToast(phaseLabel, etaSec){
-  const t=document.getElementById('toast');
-  if(!t) return;
   const started=Date.now();
   const total=Math.max(1, Math.round(Number(etaSec)||1));
-  const msgFor=()=>{
+  const etaLine=()=>{
     const left=Math.max(1, total-((Date.now()-started)/1000));
-    const etaTxt=left<=3?'unos segundos':formatImgUploadEta(left);
-    return phaseLabel+' · queda '+etaTxt;
+    if(left<=3) return 'Quedan unos segundos…';
+    return 'Queda '+formatImgUploadEta(left);
   };
-  showToast(msgFor(),'ti-loader',{persist:true});
-  t._etaIv=setInterval(()=>{
-    if(!t._persist||!t.classList.contains('show')){
-      clearInterval(t._etaIv); t._etaIv=null; return;
+  const msgFor=()=>phaseLabel+' · '+etaLine().replace(/^Queda /,'queda ').replace(/^Quedan /,'quedan ');
+
+  // Banner dedicado (fuente de verdad visible)
+  const bar=document.getElementById('img-upload-progress');
+  const phaseEl=document.getElementById('img-upload-progress-phase');
+  const etaEl=document.getElementById('img-upload-progress-eta');
+  if(_imgUploadProgressIv){ clearInterval(_imgUploadProgressIv); _imgUploadProgressIv=null; }
+  if(phaseEl) phaseEl.textContent=phaseLabel;
+  if(etaEl) etaEl.textContent=etaLine();
+  if(bar){
+    bar.classList.add('show');
+    // Por encima de cualquier overlay / fullscreen
+    bar.style.zIndex='20000';
+    if(document.fullscreenElement && bar.parentElement!==document.body){
+      document.body.appendChild(bar);
     }
-    const span=t.querySelector('.toast-msg');
-    if(span) span.textContent=msgFor();
+  }
+
+  // Toast de respaldo (persistente) por si el banner falla en algún WebView
+  showToast(msgFor(),'ti-loader',{persist:true});
+  const t=document.getElementById('toast');
+  if(t) t.style.zIndex='20001';
+
+  _imgUploadProgressIv=setInterval(()=>{
+    const line=etaLine();
+    if(etaEl) etaEl.textContent=line;
+    if(phaseEl) phaseEl.textContent=phaseLabel;
+    if(t&&t._persist&&t.classList.contains('show')){
+      const span=t.querySelector('.toast-msg');
+      if(span) span.textContent=msgFor();
+    }
   },1000);
 }
+/** Avisa si el HTML en caché es más viejo que el de Pages (tras un merge). */
+async function warnIfInventoryHtmlStale(){
+  try{
+    const u=new URL(location.href);
+    u.searchParams.set('_pico_cb', String(Date.now()));
+    const r=await fetch(u.toString(),{cache:'no-store',credentials:'same-origin'});
+    if(!r.ok) return false;
+    const html=await r.text();
+    const m=html.match(/PICO_INV_BUILD\s*=\s*['"]([^'"]+)['"]/);
+    if(m&&m[1]&&m[1]!==PICO_INV_BUILD){
+      showToast('Hay una versión nueva del inventario · recarga sin caché','ti-refresh',{duration:7000});
+      return true;
+    }
+  }catch(_){}
+  return false;
+}
 function pickProductImageUpload(opts){
+  // No bloquea el picker; solo avisa si Pages ya tiene un build más nuevo
+  warnIfInventoryHtmlStale();
   _imgUploadCtx=Object.assign({ inputId:null, previewSuc:null, previewEdit:false, extraBase:null, extraIdx:null, nameHint:'' }, opts||{});
   const nameEl=_imgUploadCtx.nameInputId?document.getElementById(_imgUploadCtx.nameInputId):null;
   _imgUploadCtx.nameHint=(nameEl&&nameEl.value)||'';
@@ -4892,6 +4967,7 @@ function openImgUploadModal(suggestedFilename){
   const bare=String(suggestedFilename||'').replace(/\.jpeg$/i,'');
   nameInput.value=bare;
   syncImgUploadFilenamePreview();
+  ensureOverlayVisibleInFullscreen(overlay);
   overlay.classList.add('open');
 }
 function closeImgUploadModal(){
@@ -5035,6 +5111,7 @@ async function confirmImgUpload(overwrite, sha){
     const applied=applyUploadedImageUrl(data.url, target);
     _imgUploadBusy=false;
     if(cancelBtn) cancelBtn.disabled=false;
+    clearProgressToast();
     closeImgUploadModal();
     if(applied){
       showToast('URL pegada en el producto · el link suele verse en ~1 min','ti-check');
@@ -5044,6 +5121,7 @@ async function confirmImgUpload(overwrite, sha){
   }catch(e){
     console.error(e);
     _imgUploadBusy=false;
+    clearProgressToast();
     const msg=(e&&e.message)||'No se pudo subir la foto';
     const clean=String(msg).replace(/^Firebase:\s*/i,'').replace(/\s*\([^)]*\)\s*$/,'');
     showToast(clean||'No se pudo subir la foto','ti-alert-circle');
