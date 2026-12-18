@@ -176,6 +176,8 @@ html,body{min-height:100vh;font-family:'Plus Jakarta Sans',-apple-system,BlinkMa
 .btn-upload-img:hover{border-color:var(--b400);background:var(--b50)}
 .btn-upload-img:disabled{opacity:.55;cursor:not-allowed}
 .btn-upload-img.btn-upload-img-sm{padding:7px 9px;font-size:11.5px}
+/* Por encima de #edit-overlay (mismo .overlay z-index:100; edit va después en el DOM) */
+#img-upload-overlay{z-index:160}
 #img-upload-overlay .modal-box{max-width:440px}
 .img-upload-preview{width:100%;max-height:180px;object-fit:contain;border-radius:10px;border:1.5px solid var(--b100);background:var(--b50);display:block;margin:0 auto 12px}
 .img-upload-url-preview{font-size:12px;color:var(--ts);word-break:break-all;background:var(--b50);border:1px solid var(--b100);border-radius:8px;padding:8px 10px;margin-top:6px}
@@ -2853,7 +2855,7 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
       </div>
       <div class="img-upload-hint">Extensión fija <strong>.jpeg</strong>. Se permiten tildes y ñ. Max ~2800px, calidad 93.</div>
       <div class="del-actions" style="margin-top:16px">
-        <button type="button" class="btn-secondary" onclick="closeImgUploadModal()">Cancelar</button>
+        <button type="button" class="btn-secondary" id="img-upload-cancel" onclick="closeImgUploadModal()">Cancelar</button>
         <button type="button" class="btn-auth" style="width:auto;padding:10px 18px;border-radius:var(--rsm)" id="img-upload-confirm" onclick="confirmImgUpload(false)">
           <i class="ti ti-cloud-upload"></i> Subir
         </button>
@@ -4745,6 +4747,7 @@ const PICO_IMG_MAX_SIDE=2800;
 const PICO_IMG_JPEG_Q=0.93;
 const PICO_IMG_RESERVED=new Set(['holiday','.gitkeep']);
 let _imgUploadCtx=null; // { inputId?, previewSuc?, previewEdit?, extraBase?, extraIdx?, nameHint, dataUrl, base64 }
+let _imgUploadBusy=false; // true mientras la callable está en vuelo
 
 function sanitizeProductImageFilename(raw){
   let name=String(raw==null?'':raw).trim();
@@ -4892,6 +4895,7 @@ function openImgUploadModal(suggestedFilename){
   overlay.classList.add('open');
 }
 function closeImgUploadModal(){
+  if(_imgUploadBusy) return; // no cancelar a mitad de subida (perdería el destino del auto-fill)
   const overlay=document.getElementById('img-upload-overlay');
   if(overlay) overlay.classList.remove('open');
   _imgUploadCtx=null;
@@ -4899,6 +4903,8 @@ function closeImgUploadModal(){
   if(preview) preview.src='';
   const btn=document.getElementById('img-upload-confirm');
   if(btn){ btn.disabled=false; btn.innerHTML='<i class="ti ti-cloud-upload"></i> Subir'; }
+  const cancelBtn=document.getElementById('img-upload-cancel');
+  if(cancelBtn) cancelBtn.disabled=false;
 }
 function syncImgUploadFilenamePreview(){
   const nameInput=document.getElementById('img-upload-filename');
@@ -4914,27 +4920,75 @@ function resetImgUploadFilenameFromProduct(){
   nameInput.value=String(suggested).replace(/\.jpeg$/i,'');
   syncImgUploadFilenamePreview();
 }
-function applyUploadedImageUrl(url){
-  if(!_imgUploadCtx||!url) return;
-  if(_imgUploadCtx.extraBase!=null&&_imgUploadCtx.extraIdx!=null){
-    const list=document.getElementById(_imgUploadCtx.extraBase+'-extra-imgs');
-    if(!list) return;
-    const row=list.querySelector(`.extra-img-row[data-extra-idx="${_imgUploadCtx.extraIdx}"]`);
+/** Snapshot del destino (portada vs extra) para auto-fill aunque se limpie _imgUploadCtx. */
+function snapshotImgUploadTarget(ctx){
+  if(!ctx) return null;
+  return {
+    inputId:ctx.inputId||null,
+    previewSuc:ctx.previewSuc||null,
+    previewEdit:!!ctx.previewEdit,
+    extraBase:(ctx.extraBase!=null&&ctx.extraBase!=='')?ctx.extraBase:null,
+    extraIdx:(ctx.extraIdx!=null&&ctx.extraIdx!=='')?Number(ctx.extraIdx):null,
+    dataUrl:ctx.dataUrl||null
+  };
+}
+function setImgThumbPreview(prevId, thumbId, publicUrl, localPreview){
+  const prev=document.getElementById(prevId);
+  const thumb=document.getElementById(thumbId);
+  if(!prev||!thumb) return;
+  const src=localPreview||publicUrl||'';
+  if(!src){ prev.style.display='none'; thumb.src=''; return; }
+  prev.style.display='flex';
+  thumb.src=src;
+  // Si Pages aún no sirve la URL, no ocultar el preview local
+  if(localPreview&&publicUrl&&src===localPreview){
+    thumb.onerror=()=>{ thumb.src=localPreview; };
+  }else{
+    thumb.onerror=()=>{ prev.style.display='none'; };
+  }
+}
+/**
+ * Pega la URL pública en el campo de portada o en la fila extra que originó Subir.
+ * Usa preview local (dataUrl) para que no “desaparezca” por 404 de Pages (~1 min).
+ * @returns {boolean} true si se escribió en un input
+ */
+function applyUploadedImageUrl(url, target){
+  const t=target||_imgUploadCtx;
+  if(!t||!url) return false;
+  const local=t.dataUrl||null;
+  if(t.extraBase!=null&&t.extraIdx!=null&&!Number.isNaN(t.extraIdx)){
+    const list=document.getElementById(t.extraBase+'-extra-imgs');
+    if(!list) return false;
+    const row=list.querySelector(`.extra-img-row[data-extra-idx="${t.extraIdx}"]`);
     const input=row&&row.querySelector('input[data-extra-img]');
-    if(input){
-      input.value=url;
-      previewExtraImageRow(_imgUploadCtx.extraBase,_imgUploadCtx.extraIdx);
+    if(!input) return false;
+    input.value=url;
+    const prev=document.getElementById(t.extraBase+'-extra-prev-'+t.extraIdx);
+    const img=prev&&prev.querySelector('img');
+    if(prev&&img){
+      prev.style.display='flex';
+      img.src=local||url;
+      if(local) img.onerror=()=>{ img.src=local; };
+      else img.onerror=()=>{ prev.style.display='none'; };
+    }else{
+      previewExtraImageRow(t.extraBase, t.extraIdx);
     }
-    return;
+    try{ input.focus({preventScroll:true}); input.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(_){}
+    return true;
   }
-  if(_imgUploadCtx.inputId){
-    const input=document.getElementById(_imgUploadCtx.inputId);
-    if(input){
-      input.value=url;
-      if(_imgUploadCtx.previewEdit) previewEditImg();
-      else if(_imgUploadCtx.previewSuc) previewImg(_imgUploadCtx.previewSuc);
+  if(t.inputId){
+    const input=document.getElementById(t.inputId);
+    if(!input) return false;
+    input.value=url;
+    if(t.previewEdit){
+      setImgThumbPreview('edit-imgpreview','edit-imgthumb',url,local);
+    }else if(t.previewSuc){
+      setImgThumbPreview(t.previewSuc+'-f-imgpreview',t.previewSuc+'-f-imgthumb',url,local);
     }
+    try{ input.focus({preventScroll:true}); input.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(_){}
+    return true;
   }
+  return false;
 }
 async function confirmImgUpload(overwrite, sha){
   if(!_imgUploadCtx||!_imgUploadCtx.base64){
@@ -4951,18 +5005,26 @@ async function confirmImgUpload(overwrite, sha){
     showToast('Debes iniciar sesión','ti-alert-circle');
     return;
   }
+  // Guardar destino YA: closeImgUploadModal / cancelar no debe impedir el auto-fill
+  const target=snapshotImgUploadTarget(_imgUploadCtx);
+  const imageBase64=_imgUploadCtx.base64;
   const btn=document.getElementById('img-upload-confirm');
+  const cancelBtn=document.getElementById('img-upload-cancel');
   if(btn){ btn.disabled=true; btn.innerHTML='<span class="auth-spinner" style="display:inline-block;border-color:rgba(255,255,255,.35);border-top-color:#fff"></span> Subiendo…'; }
-  showImgUploadProgressToast('Subiendo foto…', estimateImgUploadSeconds(_imgUploadCtx.base64.length));
+  if(cancelBtn) cancelBtn.disabled=true;
+  _imgUploadBusy=true;
+  showImgUploadProgressToast('Subiendo foto…', estimateImgUploadSeconds(imageBase64.length));
   try{
     const fn=firebase.functions().httpsCallable('uploadProductImage');
-    const payload={ filename, imageBase64:_imgUploadCtx.base64, overwrite:!!overwrite };
+    const payload={ filename, imageBase64, overwrite:!!overwrite };
     if(overwrite&&sha) payload.sha=sha;
     const res=await fn(payload);
     const data=(res&&res.data)||{};
     if(data.conflict){
+      _imgUploadBusy=false;
       clearProgressToast();
       if(btn){ btn.disabled=false; btn.innerHTML='<i class="ti ti-cloud-upload"></i> Subir'; }
+      if(cancelBtn) cancelBtn.disabled=false;
       const ok=window.confirm('Ya existe '+filename+' en GitHub.\n\n¿Reemplazar la foto?\n\n'+ (data.existingUrl||productImagePublicUrl(filename)));
       if(ok) return confirmImgUpload(true, data.sha);
       return;
@@ -4970,15 +5032,23 @@ async function confirmImgUpload(overwrite, sha){
     if(!data.ok||!data.url){
       throw new Error('Respuesta inesperada del servidor');
     }
-    applyUploadedImageUrl(data.url);
+    const applied=applyUploadedImageUrl(data.url, target);
+    _imgUploadBusy=false;
+    if(cancelBtn) cancelBtn.disabled=false;
     closeImgUploadModal();
-    showToast('Foto lista · el link suele verse en ~1 min','ti-check');
+    if(applied){
+      showToast('URL pegada en el producto · el link suele verse en ~1 min','ti-check');
+    }else{
+      showToast('Foto subida · copia la URL: '+data.url,'ti-link',{duration:8000});
+    }
   }catch(e){
     console.error(e);
+    _imgUploadBusy=false;
     const msg=(e&&e.message)||'No se pudo subir la foto';
     const clean=String(msg).replace(/^Firebase:\s*/i,'').replace(/\s*\([^)]*\)\s*$/,'');
     showToast(clean||'No se pudo subir la foto','ti-alert-circle');
     if(btn){ btn.disabled=false; btn.innerHTML='<i class="ti ti-cloud-upload"></i> Subir'; }
+    if(cancelBtn) cancelBtn.disabled=false;
   }
 }
 /* PICO_PRODUCT_IMAGE_UPLOAD_END */
