@@ -442,8 +442,10 @@ html,body{min-height:100vh;font-family:'Plus Jakarta Sans',-apple-system,BlinkMa
 .btn-load-more:disabled{opacity:.5;cursor:not-allowed}
 .load-more-row{text-align:center;padding:14px 0 6px}
 .list-sentinel{height:2px;width:100%}
-.toast{position:fixed;bottom:26px;right:26px;background:var(--b600);color:#fff;padding:11px 20px;border-radius:var(--rp);font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 6px 24px rgba(15,63,99,.25);opacity:0;transform:translateY(12px);transition:opacity .25s ease,transform .25s ease;z-index:300;pointer-events:none}
+.toast{position:fixed;bottom:26px;right:26px;background:var(--b600);color:#fff;padding:11px 20px;border-radius:var(--rp);font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 6px 24px rgba(15,63,99,.25);opacity:0;transform:translateY(12px);transition:opacity .25s ease,transform .25s ease;z-index:300;pointer-events:none;max-width:min(360px,calc(100vw - 52px))}
 .toast.show{opacity:1;transform:translateY(0)}
+.toast .toast-msg{line-height:1.35}
+.toast .ti-loader{animation:spin .7s linear infinite;flex-shrink:0}
 
 /* ── FACTURACIÓN ── */
 .sale-row-select{cursor:pointer}
@@ -3977,11 +3979,26 @@ function setSave(state,txt){
   const dot=document.getElementById('save-dot'),t=document.getElementById('save-text');
   dot.className='save-dot'+(state==='saving'?' saving':state==='error'?' error':'');t.textContent=txt;
 }
-function showToast(msg,icon='ti-check'){
+function showToast(msg,icon='ti-check',opts){
   const t=document.getElementById('toast');
-  t.innerHTML=`<i class="ti ${icon}"></i>${msg}`;
-  t.classList.add('show');clearTimeout(t._t);
-  t._t=setTimeout(()=>t.classList.remove('show'),2800);
+  if(!t) return;
+  clearTimeout(t._t); t._t=null;
+  if(t._etaIv){ clearInterval(t._etaIv); t._etaIv=null; }
+  t._persist=!!(opts&&opts.persist);
+  const spin=icon==='ti-loader'?' style="animation:spin .7s linear infinite"':'';
+  t.innerHTML=`<i class="ti ${icon}"${spin}></i><span class="toast-msg">${msg}</span>`;
+  t.classList.add('show');
+  if(!t._persist){
+    const dur=(opts&&opts.duration!=null)?opts.duration:2800;
+    t._t=setTimeout(()=>t.classList.remove('show'),dur);
+  }
+}
+function clearProgressToast(){
+  const t=document.getElementById('toast');
+  if(!t) return;
+  if(t._etaIv){ clearInterval(t._etaIv); t._etaIv=null; }
+  clearTimeout(t._t); t._t=null;
+  if(t._persist){ t.classList.remove('show'); t._persist=false; }
 }
 function getStock(p,suc){
   // Stock unificado: productos.stock.
@@ -4791,6 +4808,48 @@ function compressProductImageFile(file){
     reader.readAsDataURL(file);
   });
 }
+/** ETA en español: segundos o minutos (estimación aproximada). */
+function formatImgUploadEta(sec){
+  const s=Math.max(1, Math.round(Number(sec)||1));
+  if(s<60) return '~'+s+' s';
+  const m=Math.max(1, Math.ceil(s/60));
+  return m===1?'~1 min':'~'+m+' min';
+}
+/** Compresión en teléfono: ~3s base + ~4s/MB, acotado. */
+function estimateImgCompressSeconds(fileSize){
+  const mb=Math.max(0,(Number(fileSize)||0)/(1024*1024));
+  return Math.max(4, Math.min(50, Math.round(3+mb*4)));
+}
+/** Subida CF+GitHub en móvil: ~8s base + ~28s/MB JPEG, acotado. */
+function estimateImgUploadSeconds(base64Len){
+  const bytes=Math.max(0,(Number(base64Len)||0)*0.75);
+  const mb=bytes/(1024*1024);
+  return Math.max(8, Math.min(120, Math.round(8+mb*28)));
+}
+/**
+ * Toast persistente con ETA que cuenta hacia abajo mientras corre compress/upload.
+ * phaseLabel ej. "Comprimiendo foto…" / "Subiendo foto…"
+ * Actualiza el texto in-place (sin recrear el toast) para no matar el interval.
+ */
+function showImgUploadProgressToast(phaseLabel, etaSec){
+  const t=document.getElementById('toast');
+  if(!t) return;
+  const started=Date.now();
+  const total=Math.max(1, Math.round(Number(etaSec)||1));
+  const msgFor=()=>{
+    const left=Math.max(1, total-((Date.now()-started)/1000));
+    const etaTxt=left<=3?'unos segundos':formatImgUploadEta(left);
+    return phaseLabel+' · queda '+etaTxt;
+  };
+  showToast(msgFor(),'ti-loader',{persist:true});
+  t._etaIv=setInterval(()=>{
+    if(!t._persist||!t.classList.contains('show')){
+      clearInterval(t._etaIv); t._etaIv=null; return;
+    }
+    const span=t.querySelector('.toast-msg');
+    if(span) span.textContent=msgFor();
+  },1000);
+}
 function pickProductImageUpload(opts){
   _imgUploadCtx=Object.assign({ inputId:null, previewSuc:null, previewEdit:false, extraBase:null, extraIdx:null, nameHint:'' }, opts||{});
   const nameEl=_imgUploadCtx.nameInputId?document.getElementById(_imgUploadCtx.nameInputId):null;
@@ -4805,8 +4864,9 @@ async function onImgUploadFilePicked(ev){
   if(!file){ _imgUploadCtx=null; return; }
   if(!_imgUploadCtx){ showToast('Vuelve a pulsar Subir','ti-alert-circle'); return; }
   try{
-    showToast('Comprimiendo foto…','ti-loader');
+    showImgUploadProgressToast('Comprimiendo foto…', estimateImgCompressSeconds(file.size));
     const out=await compressProductImageFile(file);
+    clearProgressToast();
     _imgUploadCtx.dataUrl=out.dataUrl;
     _imgUploadCtx.base64=out.base64;
     const fromFile=sanitizeProductImageFilename((file.name||'').replace(/\.[^.]+$/,''));
@@ -4893,6 +4953,7 @@ async function confirmImgUpload(overwrite, sha){
   }
   const btn=document.getElementById('img-upload-confirm');
   if(btn){ btn.disabled=true; btn.innerHTML='<span class="auth-spinner" style="display:inline-block;border-color:rgba(255,255,255,.35);border-top-color:#fff"></span> Subiendo…'; }
+  showImgUploadProgressToast('Subiendo foto…', estimateImgUploadSeconds(_imgUploadCtx.base64.length));
   try{
     const fn=firebase.functions().httpsCallable('uploadProductImage');
     const payload={ filename, imageBase64:_imgUploadCtx.base64, overwrite:!!overwrite };
@@ -4900,6 +4961,7 @@ async function confirmImgUpload(overwrite, sha){
     const res=await fn(payload);
     const data=(res&&res.data)||{};
     if(data.conflict){
+      clearProgressToast();
       if(btn){ btn.disabled=false; btn.innerHTML='<i class="ti ti-cloud-upload"></i> Subir'; }
       const ok=window.confirm('Ya existe '+filename+' en GitHub.\n\n¿Reemplazar la foto?\n\n'+ (data.existingUrl||productImagePublicUrl(filename)));
       if(ok) return confirmImgUpload(true, data.sha);
