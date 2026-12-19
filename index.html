@@ -348,6 +348,8 @@ html,body{min-height:100vh;font-family:'Plus Jakarta Sans',-apple-system,BlinkMa
 
 /* MODALS */
 .overlay{display:none;position:fixed;inset:0;background:rgba(15,63,99,.4);backdrop-filter:blur(5px);z-index:100;padding:20px;overflow-y:auto}
+/* El selector de grupo se abre desde Editar, que va después en el DOM. */
+#group-pick-overlay{z-index:170}
 .overlay.open{display:flex;align-items:flex-start;justify-content:center}
 #pos-desc-overlay{z-index:10050}
 #pos-desc-overlay.open{z-index:10050}
