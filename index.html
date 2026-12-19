@@ -1025,6 +1025,32 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
   .preventa-kpis{grid-template-columns:1fr 1fr}
   .preventa-bars{grid-template-columns:1fr}
 }
+
+/* ── CONTADOR DE PAQUETES (sin efecto en stock) ── */
+.pack-wrap{max-width:520px;margin:0 auto}
+.pack-note{font-size:12.5px;color:var(--ts);background:var(--b50);border:1px solid var(--b100);border-radius:var(--rsm);padding:10px 13px;margin-bottom:16px;line-height:1.45}
+.pack-total-card{background:linear-gradient(135deg,var(--b400),var(--s400));border-radius:var(--rlg);padding:22px 20px 18px;text-align:center;color:#fff;box-shadow:0 6px 24px rgba(74,168,232,.28);margin-bottom:16px}
+.pack-total-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;opacity:.82}
+.pack-total-val{font-size:64px;font-weight:800;letter-spacing:-2px;line-height:1.05;margin-top:4px;font-variant-numeric:tabular-nums}
+.pack-total-meta{font-size:13px;font-weight:600;opacity:.88;margin-top:8px}
+.pack-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.pack-key-row{display:flex;gap:8px;align-items:stretch}
+.pack-key-row select{flex:1;min-width:0}
+.pack-key-btn{flex-shrink:0;padding:8px 12px;background:var(--wh);border:1.5px solid var(--b200);border-radius:var(--rsm);font-size:12px;font-weight:700;color:var(--b600);cursor:pointer;font-family:inherit;white-space:nowrap}
+.pack-key-btn:hover{border-color:var(--b400);background:var(--b50)}
+.pack-key-btn.is-listen{background:var(--w50);border-color:var(--w100);color:var(--w600)}
+.pack-tap-btn{width:100%;min-height:92px;padding:18px 16px;border:none;border-radius:18px;background:linear-gradient(135deg,var(--b400),var(--s400));color:#fff;font-size:20px;font-weight:800;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 6px 20px rgba(74,168,232,.35);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pack-tap-btn span{font-size:13px;font-weight:600;opacity:.9}
+.pack-tap-btn:active,.pack-tap-btn.is-press{transform:scale(.98);opacity:.92}
+.pack-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pack-actions .btn-secondary,.pack-actions .btn-danger{width:100%;justify-content:center;display:inline-flex;align-items:center;gap:6px;font-family:inherit;white-space:nowrap}
+.pack-actions button:disabled{opacity:.45;cursor:not-allowed}
+.pack-hint{font-size:12px;color:var(--tm);text-align:center;margin-top:12px;line-height:1.4}
+@media(max-width:520px){
+  .pack-fields{grid-template-columns:1fr}
+  .pack-total-val{font-size:52px}
+  .pack-tap-btn{min-height:108px;font-size:22px}
+}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
@@ -1186,6 +1212,13 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
           <button type="button" class="tab-btn suc-alt" data-family="facturas" data-tab="facturas-exsal" data-label="Facturas EXSAL" onclick="onSucAltClick(event)"><i class="ti ti-file-invoice"></i>Facturas EXSAL</button>
         </div>
       </div>
+    </div>
+  </div>
+  <!-- GRUPO TABS: FUNCIONALIDADES -->
+  <div class="tabs-group">
+    <div class="tabs-label">Funcionalidades</div>
+    <div class="tabs">
+      <button class="tab-btn" data-tab="inv-contador" onclick="switchTab('inv-contador',this)"><i class="ti ti-calculator"></i>Contador</button>
     </div>
   </div>
     </nav>
@@ -2637,6 +2670,50 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
     </div>
   </div>
 
+  <!-- ═══ CONTADOR DE PAQUETES ═══ -->
+  <div class="tab-content" id="tab-inv-contador">
+    <div class="pack-wrap">
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="phd-icon"><i class="ti ti-calculator"></i></div>
+          <div>
+            <div class="ptitle">Contador de paquetes</div>
+            <div class="psub">Cuenta unidades al tocar o pulsar una tecla. El resultado es solo un número.</div>
+          </div>
+        </div>
+        <div class="form-body">
+          <div class="pack-note"><i class="ti ti-info-circle" style="margin-right:5px"></i>Esta herramienta no modifica el inventario ni el stock de ningún producto.</div>
+          <div class="pack-total-card" aria-live="polite">
+            <div class="pack-total-label">Total</div>
+            <div class="pack-total-val" id="pack-total">0</div>
+            <div class="pack-total-meta" id="pack-total-meta">0 toques · +5 por toque</div>
+          </div>
+          <div class="pack-fields">
+            <div class="field">
+              <label for="pack-mult">Unidades por toque</label>
+              <input type="number" id="pack-mult" min="1" step="1" inputmode="numeric" value="5" oninput="onPackMultiplierInput()" onchange="onPackMultiplierInput()">
+            </div>
+            <div class="field">
+              <label for="pack-key">Tecla para contar</label>
+              <div class="pack-key-row">
+                <select id="pack-key" onchange="onPackKeySelect()"></select>
+                <button type="button" class="pack-key-btn" id="pack-key-listen" onclick="startPackKeyListen()">Elegir</button>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="pack-tap-btn" id="pack-tap-btn" onclick="packCountTap()">
+            Sumar <span id="pack-tap-label">Toca o pulsa Espacio · +5</span>
+          </button>
+          <div class="pack-actions">
+            <button type="button" class="btn-secondary" id="pack-undo-btn" onclick="packCountUndo()" disabled><i class="ti ti-arrow-back-up"></i>Deshacer</button>
+            <button type="button" class="btn-danger" id="pack-reset-btn" onclick="packCountReset()" disabled><i class="ti ti-refresh"></i>Reiniciar</button>
+          </div>
+          <div class="pack-hint" id="pack-hint">En el teléfono usa el botón grande. En computadora también puedes usar la tecla elegida.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
 
     </div><!-- /.main-content -->
   </div><!-- /.main-col -->
@@ -3224,7 +3301,7 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
 
 <script>
 // Build stamp — bump when shipping upload UX so stale-cache checks work
-const PICO_INV_BUILD='pic16-progress-banner-2026-12-18';
+const PICO_INV_BUILD='pic18-pack-counter-2026-12-18';
 // ── FIREBASE ──
 const firebaseConfig={apiKey:"AIzaSyBrcUAuy-X43Rq8i_RJ7VUy97siQ90_gqQ",authDomain:"pico-6c040.firebaseapp.com",projectId:"pico-6c040",storageBucket:"pico-6c040.firebasestorage.app",messagingSenderId:"566388158042",appId:"1:566388158042:web:0642d5d533a9f59cd2b263",measurementId:"G-EN9QFLSHM8"};
 firebase.initializeApp(firebaseConfig);
@@ -4205,6 +4282,7 @@ function doSwitchTab(name,btn){
   if(name==='inv-creditos') startCreditosListener();
   if(name==='inv-calendario') startCalendarioListener();
   if(name==='inv-preventa') startPreventaListener();
+  if(name==='inv-contador') renderPackCounter();
   if(name==='facturas') updateFacSedeChrome();
   if(name==='inv-orden') renderOrdenList();
   if(name==='pos-central'){
@@ -12774,6 +12852,203 @@ async function completarPreventa(){
     showToast('Error al completar','ti-alert-circle');
   }
 }
+
+// ── CONTADOR DE PAQUETES (solo en el navegador; no toca stock ni Firestore) ──
+const PACK_COUNTER_STORE='pico_pack_counter_v1';
+const PACK_KEY_PRESETS=[
+  {key:' ',label:'Espacio'},
+  {key:'Enter',label:'Enter'},
+  {key:'+',label:'+'},
+  {key:'*',label:'*'},
+  {key:'ArrowUp',label:'Flecha arriba'},
+  {key:'ArrowDown',label:'Flecha abajo'}
+];
+let packCounter={multiplier:5,key:' ',total:0,taps:0,history:[]};
+let packKeyListening=false;
+
+function packKeyLabel(key){
+  const preset=PACK_KEY_PRESETS.find(p=>p.key===key);
+  if(preset) return preset.label;
+  if(!key) return 'Espacio';
+  if(key===' ') return 'Espacio';
+  if(key.length===1) return key.toUpperCase();
+  return key;
+}
+function packCounterIsActive(){
+  const tab=document.getElementById('tab-inv-contador');
+  return !!(tab&&tab.classList.contains('active'));
+}
+function packTypingTarget(el){
+  if(!el) return false;
+  const tag=(el.tagName||'').toLowerCase();
+  if(tag==='textarea'||tag==='select') return true;
+  if(tag==='input'){
+    const type=(el.type||'').toLowerCase();
+    return type!=='button'&&type!=='submit'&&type!=='checkbox'&&type!=='radio';
+  }
+  return !!el.isContentEditable;
+}
+function loadPackCounter(){
+  try{
+    const raw=localStorage.getItem(PACK_COUNTER_STORE);
+    if(!raw) return;
+    const data=JSON.parse(raw);
+    const mult=Number(data.multiplier);
+    packCounter.multiplier=(Number.isFinite(mult)&&mult>0)?mult:5;
+    packCounter.key=(typeof data.key==='string'&&data.key)?data.key:' ';
+    packCounter.total=Number.isFinite(Number(data.total))?Math.max(0,Number(data.total)):0;
+    packCounter.taps=Number.isFinite(Number(data.taps))?Math.max(0,Math.floor(Number(data.taps))):0;
+    packCounter.history=Array.isArray(data.history)?data.history.filter(n=>Number.isFinite(Number(n))).map(Number):[];
+  }catch(_){}
+}
+function savePackCounter(){
+  try{
+    localStorage.setItem(PACK_COUNTER_STORE,JSON.stringify({
+      multiplier:packCounter.multiplier,
+      key:packCounter.key,
+      total:packCounter.total,
+      taps:packCounter.taps,
+      history:packCounter.history.slice(-200)
+    }));
+  }catch(_){}
+}
+function formatPackNumber(n){
+  const num=Number(n)||0;
+  return Number.isInteger(num)?String(num):String(Math.round(num*1000)/1000);
+}
+function packEscapeHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function fillPackKeySelect(){
+  const sel=document.getElementById('pack-key');
+  if(!sel) return;
+  const current=packCounter.key||' ';
+  const known=PACK_KEY_PRESETS.some(p=>p.key===current);
+  let html=PACK_KEY_PRESETS.map(p=>'<option value="'+packEscapeHtml(p.key)+'">'+packEscapeHtml(p.label)+'</option>').join('');
+  if(!known) html+='<option value="'+packEscapeHtml(current)+'">'+packEscapeHtml(packKeyLabel(current))+'</option>';
+  html+='<option value="__listen__">Otra tecla…</option>';
+  sel.innerHTML=html;
+  sel.value=current;
+}
+function renderPackCounter(){
+  const totalEl=document.getElementById('pack-total');
+  const metaEl=document.getElementById('pack-total-meta');
+  const multEl=document.getElementById('pack-mult');
+  const tapLabel=document.getElementById('pack-tap-label');
+  const undoBtn=document.getElementById('pack-undo-btn');
+  const resetBtn=document.getElementById('pack-reset-btn');
+  const listenBtn=document.getElementById('pack-key-listen');
+  const hint=document.getElementById('pack-hint');
+  if(totalEl) totalEl.textContent=formatPackNumber(packCounter.total);
+  if(metaEl) metaEl.textContent=packCounter.taps+' toque'+(packCounter.taps===1?'':'s')+' · +'+formatPackNumber(packCounter.multiplier)+' por toque';
+  if(multEl && document.activeElement!==multEl) multEl.value=formatPackNumber(packCounter.multiplier);
+  fillPackKeySelect();
+  if(tapLabel) tapLabel.textContent='Toca o pulsa '+packKeyLabel(packCounter.key)+' · +'+formatPackNumber(packCounter.multiplier);
+  if(undoBtn) undoBtn.disabled=packCounter.history.length===0;
+  if(resetBtn) resetBtn.disabled=packCounter.total===0 && packCounter.taps===0;
+  if(listenBtn){
+    listenBtn.classList.toggle('is-listen',packKeyListening);
+    listenBtn.textContent=packKeyListening?'Pulsa…':'Elegir';
+  }
+  if(hint){
+    hint.textContent=packKeyListening
+      ? 'Pulsa la tecla que quieres usar. Escape cancela.'
+      : 'En el teléfono usa el botón grande. En computadora también puedes usar la tecla elegida.';
+  }
+}
+function onPackMultiplierInput(){
+  const el=document.getElementById('pack-mult');
+  if(!el) return;
+  const n=Number(el.value);
+  if(!Number.isFinite(n)||n<=0){
+    renderPackCounter();
+    return;
+  }
+  packCounter.multiplier=n;
+  savePackCounter();
+  renderPackCounter();
+}
+function onPackKeySelect(){
+  const sel=document.getElementById('pack-key');
+  if(!sel) return;
+  if(sel.value==='__listen__'){
+    startPackKeyListen();
+    fillPackKeySelect();
+    return;
+  }
+  packCounter.key=sel.value||' ';
+  packKeyListening=false;
+  savePackCounter();
+  renderPackCounter();
+}
+function startPackKeyListen(){
+  packKeyListening=true;
+  renderPackCounter();
+}
+function packCountTap(){
+  if(!packCounterIsActive()||packKeyListening) return;
+  const add=Number(packCounter.multiplier);
+  if(!Number.isFinite(add)||add<=0) return;
+  packCounter.total+=add;
+  packCounter.taps+=1;
+  packCounter.history.push(add);
+  savePackCounter();
+  renderPackCounter();
+  const btn=document.getElementById('pack-tap-btn');
+  if(btn){
+    btn.classList.add('is-press');
+    setTimeout(()=>btn.classList.remove('is-press'),120);
+  }
+}
+function packCountUndo(){
+  if(!packCounter.history.length) return;
+  const last=packCounter.history.pop();
+  packCounter.total=Math.max(0,packCounter.total-last);
+  packCounter.taps=Math.max(0,packCounter.taps-1);
+  savePackCounter();
+  renderPackCounter();
+}
+function packCountReset(){
+  if(packCounter.total===0 && packCounter.taps===0) return;
+  if(!confirm('¿Reiniciar el conteo a 0?')) return;
+  packCounter.total=0;
+  packCounter.taps=0;
+  packCounter.history=[];
+  savePackCounter();
+  renderPackCounter();
+}
+function packCounterOnKeyDown(e){
+  if(!packCounterIsActive()) return;
+  if(e.key==='Escape'&&packKeyListening){
+    e.preventDefault();
+    packKeyListening=false;
+    renderPackCounter();
+    return;
+  }
+  if(packKeyListening){
+    if(e.key==='Shift'||e.key==='Control'||e.key==='Alt'||e.key==='Meta'||e.key==='Tab') return;
+    e.preventDefault();
+    packCounter.key=e.key||' ';
+    packKeyListening=false;
+    savePackCounter();
+    renderPackCounter();
+    return;
+  }
+  if(packTypingTarget(e.target)) return;
+  if(e.repeat) return;
+  const want=packCounter.key;
+  const pressed=e.key;
+  const match=pressed===want || (want===' '&&(pressed==='Spacebar'||e.code==='Space'));
+  if(!match) return;
+  e.preventDefault();
+  packCountTap();
+}
+function initPackCounter(){
+  loadPackCounter();
+  renderPackCounter();
+  document.addEventListener('keydown',packCounterOnKeyDown,true);
+}
+initPackCounter();
 
 </script>
 </body></html>
