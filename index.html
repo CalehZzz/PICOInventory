@@ -1039,12 +1039,28 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
 .pack-key-btn{flex-shrink:0;padding:8px 12px;background:var(--wh);border:1.5px solid var(--b200);border-radius:var(--rsm);font-size:12px;font-weight:700;color:var(--b600);cursor:pointer;font-family:inherit;white-space:nowrap}
 .pack-key-btn:hover{border-color:var(--b400);background:var(--b50)}
 .pack-key-btn.is-listen{background:var(--w50);border-color:var(--w100);color:var(--w600)}
+.pack-session{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.pack-start-btn{padding:11px 18px;background:linear-gradient(135deg,var(--g600),#34d399);color:#fff;border:none;border-radius:var(--rp);font-size:14px;font-weight:800;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:7px;box-shadow:0 4px 14px rgba(27,122,74,.28)}
+.pack-start-btn:disabled{opacity:.55;cursor:default;box-shadow:none}
+.pack-elapsed{font-size:13px;font-weight:700;color:var(--b600);background:var(--b50);border:1px solid var(--b100);border-radius:var(--rp);padding:7px 12px;font-variant-numeric:tabular-nums}
 .pack-tap-btn{width:100%;min-height:92px;padding:18px 16px;border:none;border-radius:18px;background:linear-gradient(135deg,var(--b400),var(--s400));color:#fff;font-size:20px;font-weight:800;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 6px 20px rgba(74,168,232,.35);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .pack-tap-btn span{font-size:13px;font-weight:600;opacity:.9}
 .pack-tap-btn:active,.pack-tap-btn.is-press{transform:scale(.98);opacity:.92}
+.pack-tap-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .pack-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .pack-actions .btn-secondary,.pack-actions .btn-danger{width:100%;justify-content:center;display:inline-flex;align-items:center;gap:6px;font-family:inherit;white-space:nowrap}
 .pack-actions button:disabled{opacity:.45;cursor:not-allowed}
+.pack-log{margin-top:16px;border:1.5px solid var(--b100);border-radius:var(--rmd);overflow:hidden;background:var(--wh)}
+.pack-log-hd{padding:10px 13px;border-bottom:1px solid var(--b50);font-size:12px;font-weight:800;color:var(--tp);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pack-log-hd span{font-size:11px;font-weight:700;color:var(--tm)}
+.pack-log-list{max-height:220px;overflow-y:auto}
+.pack-log-empty{padding:14px 13px;font-size:12.5px;color:var(--tm);text-align:center}
+.pack-log-row{display:grid;grid-template-columns:42px 1fr auto;gap:8px;align-items:center;padding:9px 13px;border-bottom:1px solid var(--b50);font-size:12.5px}
+.pack-log-row:last-child{border-bottom:none}
+.pack-log-n{font-weight:800;color:var(--b600)}
+.pack-log-when{color:var(--tp);font-weight:600}
+.pack-log-when small{display:block;color:var(--tm);font-weight:600;font-size:11px;margin-top:1px}
+.pack-log-sum{font-weight:800;color:var(--tp);white-space:nowrap;font-variant-numeric:tabular-nums}
 .pack-hint{font-size:12px;color:var(--tm);text-align:center;margin-top:12px;line-height:1.4}
 @media(max-width:520px){
   .pack-fields{grid-template-columns:1fr}
@@ -2701,14 +2717,22 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
               </div>
             </div>
           </div>
-          <button type="button" class="pack-tap-btn" id="pack-tap-btn" onclick="packCountTap()">
-            Sumar <span id="pack-tap-label">Toca o pulsa Espacio · +5</span>
+          <div class="pack-session">
+            <button type="button" class="pack-start-btn" id="pack-start-btn" onclick="packCountStart()"><i class="ti ti-player-play"></i>Iniciar</button>
+            <div class="pack-elapsed" id="pack-elapsed">Tiempo 00:00</div>
+          </div>
+          <button type="button" class="pack-tap-btn" id="pack-tap-btn" onclick="packCountTap()" disabled>
+            Sumar <span id="pack-tap-label">Pulsa Iniciar para contar</span>
           </button>
           <div class="pack-actions">
             <button type="button" class="btn-secondary" id="pack-undo-btn" onclick="packCountUndo()" disabled><i class="ti ti-arrow-back-up"></i>Deshacer</button>
             <button type="button" class="btn-danger" id="pack-reset-btn" onclick="packCountReset()" disabled><i class="ti ti-refresh"></i>Reiniciar</button>
           </div>
-          <div class="pack-hint" id="pack-hint">En el teléfono usa el botón grande. En computadora también puedes usar la tecla elegida.</div>
+          <div class="pack-log">
+            <div class="pack-log-hd">Registro de toques <span id="pack-log-count">0</span></div>
+            <div class="pack-log-list" id="pack-log-list"><div class="pack-log-empty">Aún no hay toques.</div></div>
+          </div>
+          <div class="pack-hint" id="pack-hint">Pulsa Iniciar. El tiempo empieza en ese momento. Luego toca Sumar o usa la tecla elegida.</div>
         </div>
       </div>
     </div>
@@ -3301,7 +3325,7 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
 
 <script>
 // Build stamp — bump when shipping upload UX so stale-cache checks work
-const PICO_INV_BUILD='pic18-pack-counter-2026-12-18';
+const PICO_INV_BUILD='pic19-pack-counter-timer-2026-12-18';
 // ── FIREBASE ──
 const firebaseConfig={apiKey:"AIzaSyBrcUAuy-X43Rq8i_RJ7VUy97siQ90_gqQ",authDomain:"pico-6c040.firebaseapp.com",projectId:"pico-6c040",storageBucket:"pico-6c040.firebasestorage.app",messagingSenderId:"566388158042",appId:"1:566388158042:web:0642d5d533a9f59cd2b263",measurementId:"G-EN9QFLSHM8"};
 firebase.initializeApp(firebaseConfig);
@@ -12863,8 +12887,10 @@ const PACK_KEY_PRESETS=[
   {key:'ArrowUp',label:'Flecha arriba'},
   {key:'ArrowDown',label:'Flecha abajo'}
 ];
-let packCounter={multiplier:5,key:' ',total:0,taps:0,history:[]};
+let packCounter={multiplier:5,key:' ',total:0,taps:0,history:[],startedAt:null};
 let packKeyListening=false;
+let packAudioCtx=null;
+let packClockTimer=null;
 
 function packKeyLabel(key){
   const preset=PACK_KEY_PRESETS.find(p=>p.key===key);
@@ -12898,8 +12924,23 @@ function loadPackCounter(){
     packCounter.key=(typeof data.key==='string'&&data.key)?data.key:' ';
     packCounter.total=Number.isFinite(Number(data.total))?Math.max(0,Number(data.total)):0;
     packCounter.taps=Number.isFinite(Number(data.taps))?Math.max(0,Math.floor(Number(data.taps))):0;
-    packCounter.history=Array.isArray(data.history)?data.history.filter(n=>Number.isFinite(Number(n))).map(Number):[];
+    packCounter.history=normalizePackHistory(data.history);
+    const started=Number(data.startedAt);
+    packCounter.startedAt=(Number.isFinite(started)&&started>0)?started:null;
+    if(!packCounter.startedAt && (packCounter.total>0 || packCounter.taps>0)) packCounter.startedAt=Date.now();
   }catch(_){}
+}
+function normalizePackHistory(history){
+  if(!Array.isArray(history)) return [];
+  return history.map(item=>{
+    if(typeof item==='number' && Number.isFinite(item)) return {add:item,at:null,elapsedMs:null};
+    if(item && Number.isFinite(Number(item.add))){
+      const at=Number(item.at);
+      const elapsed=Number(item.elapsedMs);
+      return {add:Number(item.add),at:(Number.isFinite(at)&&at>0)?at:null,elapsedMs:Number.isFinite(elapsed)?Math.max(0,elapsed):null};
+    }
+    return null;
+  }).filter(Boolean);
 }
 function savePackCounter(){
   try{
@@ -12908,9 +12949,93 @@ function savePackCounter(){
       key:packCounter.key,
       total:packCounter.total,
       taps:packCounter.taps,
-      history:packCounter.history.slice(-200)
+      history:packCounter.history.slice(-400),
+      startedAt:packCounter.startedAt
     }));
   }catch(_){}
+}
+function packSessionStarted(){
+  return !!(packCounter.startedAt);
+}
+function packElapsedMs(now){
+  if(!packCounter.startedAt) return 0;
+  return Math.max(0,(now||Date.now())-packCounter.startedAt);
+}
+function formatPackElapsed(ms){
+  const total=Math.max(0,Math.floor((Number(ms)||0)/1000));
+  const h=Math.floor(total/3600);
+  const m=Math.floor((total%3600)/60);
+  const s=total%60;
+  const mm=String(m).padStart(2,'0');
+  const ss=String(s).padStart(2,'0');
+  return h?(h+':'+mm+':'+ss):(mm+':'+ss);
+}
+function formatPackTapOffset(ms){
+  const n=Math.max(0,Number(ms)||0);
+  if(n<60000) return (n/1000).toFixed(1)+' s';
+  return formatPackElapsed(n);
+}
+function formatPackClock(ts){
+  if(!ts) return '—';
+  try{ return new Date(ts).toLocaleTimeString('es-SV',{hour:'numeric',minute:'2-digit',second:'2-digit'}); }
+  catch(_){ return new Date(ts).toLocaleTimeString(); }
+}
+function unlockPackAudio(){
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  if(!Ctx) return;
+  if(!packAudioCtx) packAudioCtx=new Ctx();
+  if(packAudioCtx.state==='suspended') packAudioCtx.resume().catch(()=>{});
+}
+function playPackTapSound(){
+  try{
+    unlockPackAudio();
+    if(!packAudioCtx) return;
+    const t=packAudioCtx.currentTime;
+    const osc=packAudioCtx.createOscillator();
+    const gain=packAudioCtx.createGain();
+    osc.type='sine';
+    osc.frequency.setValueAtTime(920,t);
+    osc.frequency.exponentialRampToValueAtTime(1380,t+0.05);
+    gain.gain.setValueAtTime(0.0001,t);
+    gain.gain.exponentialRampToValueAtTime(0.16,t+0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001,t+0.09);
+    osc.connect(gain);
+    gain.connect(packAudioCtx.destination);
+    osc.start(t);
+    osc.stop(t+0.1);
+  }catch(_){}
+}
+function stopPackClock(){
+  if(packClockTimer){ clearInterval(packClockTimer); packClockTimer=null; }
+}
+function startPackClock(){
+  stopPackClock();
+  updatePackElapsed();
+  if(!packSessionStarted()) return;
+  packClockTimer=setInterval(updatePackElapsed,250);
+}
+function updatePackElapsed(){
+  const el=document.getElementById('pack-elapsed');
+  if(!el) return;
+  el.textContent=packSessionStarted()?('Tiempo '+formatPackElapsed(packElapsedMs())):'Tiempo 00:00';
+}
+function renderPackLog(){
+  const list=document.getElementById('pack-log-list');
+  const count=document.getElementById('pack-log-count');
+  if(count) count.textContent=String(packCounter.history.length);
+  if(!list) return;
+  if(!packCounter.history.length){
+    list.innerHTML='<div class="pack-log-empty">Aún no hay toques.</div>';
+    return;
+  }
+  let running=0;
+  const rows=packCounter.history.map((tap,i)=>{
+    running+=tap.add;
+    const when=formatPackClock(tap.at);
+    const since=tap.elapsedMs==null?'—':('+'+formatPackTapOffset(tap.elapsedMs));
+    return '<div class="pack-log-row"><div class="pack-log-n">#'+(i+1)+'</div><div class="pack-log-when">'+packEscapeHtml(when)+'<small>'+packEscapeHtml(since)+' desde Iniciar</small></div><div class="pack-log-sum">+'+packEscapeHtml(formatPackNumber(tap.add))+' → '+packEscapeHtml(formatPackNumber(running))+'</div></div>';
+  });
+  list.innerHTML=rows.reverse().join('');
 }
 function formatPackNumber(n){
   const num=Number(n)||0;
@@ -12939,13 +13064,23 @@ function renderPackCounter(){
   const resetBtn=document.getElementById('pack-reset-btn');
   const listenBtn=document.getElementById('pack-key-listen');
   const hint=document.getElementById('pack-hint');
+  const startBtn=document.getElementById('pack-start-btn');
+  const tapBtn=document.getElementById('pack-tap-btn');
+  const started=packSessionStarted();
   if(totalEl) totalEl.textContent=formatPackNumber(packCounter.total);
   if(metaEl) metaEl.textContent=packCounter.taps+' toque'+(packCounter.taps===1?'':'s')+' · +'+formatPackNumber(packCounter.multiplier)+' por toque';
   if(multEl && document.activeElement!==multEl) multEl.value=formatPackNumber(packCounter.multiplier);
   fillPackKeySelect();
-  if(tapLabel) tapLabel.textContent='Toca o pulsa '+packKeyLabel(packCounter.key)+' · +'+formatPackNumber(packCounter.multiplier);
+  if(startBtn){
+    startBtn.disabled=started;
+    startBtn.innerHTML=started?'<i class="ti ti-player-play"></i>Iniciado':'<i class="ti ti-player-play"></i>Iniciar';
+  }
+  if(tapBtn) tapBtn.disabled=!started;
+  if(tapLabel) tapLabel.textContent=started
+    ? ('Toca o pulsa '+packKeyLabel(packCounter.key)+' · +'+formatPackNumber(packCounter.multiplier))
+    : 'Pulsa Iniciar para contar';
   if(undoBtn) undoBtn.disabled=packCounter.history.length===0;
-  if(resetBtn) resetBtn.disabled=packCounter.total===0 && packCounter.taps===0;
+  if(resetBtn) resetBtn.disabled=!started && packCounter.total===0 && packCounter.taps===0;
   if(listenBtn){
     listenBtn.classList.toggle('is-listen',packKeyListening);
     listenBtn.textContent=packKeyListening?'Pulsa…':'Elegir';
@@ -12953,8 +13088,20 @@ function renderPackCounter(){
   if(hint){
     hint.textContent=packKeyListening
       ? 'Pulsa la tecla que quieres usar. Escape cancela.'
-      : 'En el teléfono usa el botón grande. En computadora también puedes usar la tecla elegida.';
+      : (started
+        ? 'Cada toque suena, suma al total y queda en el registro con su hora.'
+        : 'Pulsa Iniciar. El tiempo empieza en ese momento. Luego toca Sumar o usa la tecla elegida.');
   }
+  updatePackElapsed();
+  renderPackLog();
+}
+function packCountStart(){
+  if(packSessionStarted()) return;
+  unlockPackAudio();
+  packCounter.startedAt=Date.now();
+  savePackCounter();
+  startPackClock();
+  renderPackCounter();
 }
 function onPackMultiplierInput(){
   const el=document.getElementById('pack-mult');
@@ -12986,13 +13133,15 @@ function startPackKeyListen(){
   renderPackCounter();
 }
 function packCountTap(){
-  if(!packCounterIsActive()||packKeyListening) return;
+  if(!packCounterIsActive()||packKeyListening||!packSessionStarted()) return;
   const add=Number(packCounter.multiplier);
   if(!Number.isFinite(add)||add<=0) return;
+  const now=Date.now();
   packCounter.total+=add;
   packCounter.taps+=1;
-  packCounter.history.push(add);
+  packCounter.history.push({add:add,at:now,elapsedMs:packElapsedMs(now)});
   savePackCounter();
+  playPackTapSound();
   renderPackCounter();
   const btn=document.getElementById('pack-tap-btn');
   if(btn){
@@ -13003,17 +13152,19 @@ function packCountTap(){
 function packCountUndo(){
   if(!packCounter.history.length) return;
   const last=packCounter.history.pop();
-  packCounter.total=Math.max(0,packCounter.total-last);
+  packCounter.total=Math.max(0,packCounter.total-(last&&last.add?last.add:0));
   packCounter.taps=Math.max(0,packCounter.taps-1);
   savePackCounter();
   renderPackCounter();
 }
 function packCountReset(){
-  if(packCounter.total===0 && packCounter.taps===0) return;
+  if(!packSessionStarted() && packCounter.total===0 && packCounter.taps===0) return;
   if(!confirm('¿Reiniciar el conteo a 0?')) return;
   packCounter.total=0;
   packCounter.taps=0;
   packCounter.history=[];
+  packCounter.startedAt=null;
+  stopPackClock();
   savePackCounter();
   renderPackCounter();
 }
@@ -13045,6 +13196,7 @@ function packCounterOnKeyDown(e){
 }
 function initPackCounter(){
   loadPackCounter();
+  if(packSessionStarted()) startPackClock();
   renderPackCounter();
   document.addEventListener('keydown',packCounterOnKeyDown,true);
 }
