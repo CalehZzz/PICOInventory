@@ -13946,207 +13946,501 @@ function collectQuotePayload(){
     totals:quoteTotals(quoteLines, quoteField('q-extra-disc'), quoteField('q-shipping'))
   };
 }
+// Dibuja fondos decorativos (degradados, curvas) en un canvas y los devuelve como JPEG.
+function quoteCanvasArt(wMm, hMm, pxPerMm, paint){
+  try{
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.round(wMm*pxPerMm);
+    canvas.height=Math.round(hMm*pxPerMm);
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#ffffff';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.scale(canvas.width/wMm, canvas.height/hMm);
+    paint(ctx);
+    return canvas.toDataURL('image/jpeg', 0.92);
+  }catch(_){
+    return '';
+  }
+}
+// Fondo del encabezado: blanco bajo el logo y panel azul de la tienda a la derecha.
+function quoteHeaderArt(W, h, panelX, freeFrom, textLeft){
+  return quoteCanvasArt(W, h, 8, ctx=>{
+    const slant=h*0.42;
+    const edge=(off)=>{
+      ctx.beginPath();
+      ctx.moveTo(panelX+slant+off, -1);
+      ctx.lineTo(W+1, -1);
+      ctx.lineTo(W+1, h+1);
+      ctx.lineTo(panelX+off, h+1);
+      ctx.closePath();
+    };
+    // Neblina pastel como el fondo de la tienda, lejos del logo.
+    const glow=ctx.createRadialGradient(panelX, h*0.5, 0, panelX, h*0.5, 70);
+    glow.addColorStop(0, 'rgba(138,166,255,0.20)');
+    glow.addColorStop(1, 'rgba(138,166,255,0)');
+    ctx.fillStyle=glow;
+    ctx.fillRect(panelX-70, 0, 90, h);
+
+    // Pistas de circuito en el espacio libre entre textos.
+    const span=panelX-freeFrom;
+    if(span>22){
+      const k=Math.min(1, span/70);
+      const traces=[
+        [0.22, 60, 0.09, 10],
+        [0.42, 38, 0.0, 0],
+        [0.62, 52, -0.09, 8],
+        [0.80, 30, -0.08, 6]
+      ];
+      ctx.lineCap='round'; ctx.lineJoin='round';
+      traces.forEach((t, i)=>{
+        const y0=h*t[0], len=t[1]*k, dy=h*t[2], run=t[3]*k;
+        const x0=panelX+slant*(1-t[0])+2;
+        const x1=x0-len+run+Math.abs(dy);
+        const x2=x1-Math.abs(dy);
+        const x3=x2-run;
+        ctx.strokeStyle=i%2?'rgba(0,113,227,0.22)':'rgba(138,166,255,0.55)';
+        ctx.lineWidth=0.35;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.lineTo(x2, y0+dy); ctx.lineTo(x3, y0+dy);
+        ctx.stroke();
+        ctx.fillStyle='#ffffff';
+        ctx.beginPath(); ctx.arc(x3-0.9, y0+dy, 0.95, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      });
+    }
+
+    // Franjas de acento paralelas al corte diagonal.
+    ctx.fillStyle='#dde9ff'; edge(-9); ctx.fill();
+    ctx.fillStyle='#8aa6ff'; edge(-3.6); ctx.fill();
+    ctx.fillStyle='#ffffff'; edge(-1.6); ctx.fill();
+
+    const g=ctx.createLinearGradient(panelX, 0, W, h);
+    g.addColorStop(0, '#2f7bf3');
+    g.addColorStop(0.55, '#0071e3');
+    g.addColorStop(1, '#0058bd');
+    ctx.fillStyle=g; edge(0); ctx.fill();
+
+    ctx.save();
+    edge(0); ctx.clip();
+    ctx.fillStyle='rgba(255,255,255,0.08)';
+    ctx.beginPath(); ctx.arc(W-4, -4, h*0.85, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.14)'; ctx.lineWidth=0.4;
+    ctx.beginPath(); ctx.arc(W-4, -4, h*1.15, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.18)';
+    const dotsX=panelX+slant+2, dotsY=h/2-3.9;
+    for(let r=0;r<4;r++){
+      for(let c=0;c<8&&dotsX+c*2.6<textLeft-6;c++){
+        ctx.beginPath(); ctx.arc(dotsX+c*2.6, dotsY+r*2.6, 0.32, 0, Math.PI*2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  });
+}
 async function buildQuotePdf(payload){
   const { jsPDF }=window.jspdf;
-  const doc=new jsPDF({orientation:'l', unit:'mm', format:'a4'});
+  const doc=new jsPDF({orientation:'l', unit:'mm', format:'a4', compress:true});
   const fontOk=await ensureQuoteFonts(doc);
   const FONT=fontOk?'PlusJakarta':'helvetica';
   const logo=await quoteLogoDataUrl();
-  const W=297, H=210, M=14;
-  const blue=[74,168,232], sky=[48,184,232], ink=[15,63,99], mute=[74,137,176], line=[197,227,249], wash=[232,244,253], white=[255,255,255];
+  const W=297, H=210, M=14, CW=W-M*2, BOTTOM=H-14;
+  // Paleta de la tienda picosv.com.
+  const blue=[0,113,227], blueDeep=[0,88,189], blueSoft=[238,245,255], blueTint=[221,233,255], blueLine=[188,212,255];
+  const ink=[29,29,31], body=[56,56,60], mute=[110,110,115], faint=[160,160,168];
+  const line=[227,227,232], wash=[247,248,251], white=[255,255,255];
+  const PT=0.3528;
+  const fill=c=>doc.setFillColor(c[0],c[1],c[2]);
+  const stroke=(c, w)=>{ doc.setDrawColor(c[0],c[1],c[2]); doc.setLineWidth(w||0.25); };
   const setFont=(style, size, color)=>{
     doc.setFont(FONT, style);
     doc.setFontSize(size);
     doc.setTextColor.apply(doc, color||ink);
   };
-  const pageFooter=(page, pages)=>{
-    setFont('normal', 8, mute);
-    doc.text((payload.site||'picosv.com')+'  ·  '+(payload.number||''), M, H-7);
-    doc.text(String(page)+' / '+String(pages), W-M, H-7, {align:'right'});
+  const str=v=>String(v==null?'':v);
+  const lead=size=>size*PT*1.32;
+  // Línea base que centra verticalmente un bloque de n líneas en cy.
+  const baseFor=(cy, size, n, lh)=>cy+size*PT*0.36-((n||1)-1)*(lh||lead(size))/2;
+  const textAt=(t, x, cy, style, size, color, align)=>{
+    setFont(style, size, color);
+    doc.text(str(t), x, baseFor(cy, size), align?{align:align}:undefined);
   };
-  const drawHeader=()=>{
-    doc.setFillColor(...blue);
-    doc.rect(0,0,W,28,'F');
-    doc.setFillColor(...sky);
-    doc.rect(0,28,W,2.2,'F');
+  const blockAt=(arr, x, cy, style, size, color, align, lh)=>{
+    const L=lh||lead(size);
+    setFont(style, size, color);
+    const top=baseFor(cy, size, arr.length, L);
+    arr.forEach((t, i)=>doc.text(t, x, top+i*L, align?{align:align}:undefined));
+  };
+  const wrap=(t, w, style, size)=>{
+    setFont(style, size);
+    const out=doc.splitTextToSize(str(t), w);
+    return out&&out.length?out:[''];
+  };
+  // Reduce el tamaño hasta que el texto quepa en maxLines; nunca recorta contenido.
+  const fit=(t, w, style, size, minSize, maxLines)=>{
+    let s=size, arr=wrap(t, w, style, s);
+    while(arr.length>maxLines&&s>minSize){
+      s=Math.max(minSize, s-0.5);
+      arr=wrap(t, w, style, s);
+    }
+    return {arr:arr, size:s, h:arr.length*lead(s)};
+  };
+  const widthOf=(t, style, size)=>{ setFont(style, size); return doc.getTextWidth(str(t)); };
+  const card=(x, y, w, h, bg, border, r)=>{
+    fill(bg||white); stroke(border||line, 0.3);
+    doc.roundedRect(x, y, w, h, r||3.5, r||3.5, 'FD');
+  };
+  const pill=(x, y, w, h, bg, border)=>{
+    fill(bg);
+    if(border) stroke(border, 0.25);
+    doc.roundedRect(x, y, w, h, h/2, h/2, border?'FD':'F');
+  };
+  const gradArt=quoteCanvasArt(120, 4, 4, ctx=>{
+    const g=ctx.createLinearGradient(0,0,120,0);
+    g.addColorStop(0,'#2f7bf3'); g.addColorStop(1,'#0062cc');
+    ctx.fillStyle=g; ctx.fillRect(0,0,120,4);
+  });
+  const barArt=quoteCanvasArt(300, 2, 3, ctx=>{
+    const g=ctx.createLinearGradient(0,0,300,0);
+    g.addColorStop(0,'#0058bd'); g.addColorStop(0.45,'#0071e3'); g.addColorStop(0.8,'#5a94fb'); g.addColorStop(1,'#8aa6ff');
+    ctx.fillStyle=g; ctx.fillRect(0,0,300,2);
+  });
+  const clipped=(x, y, w, h, r, draw)=>{
+    doc.saveGraphicsState();
+    doc.roundedRect(x, y, w, h, r, r, null);
+    doc.clip();
+    doc.discardPath();
+    try{ draw(); }finally{ doc.restoreGraphicsState(); }
+  };
+  const gradBox=(x, y, w, h, r)=>{
+    fill(blue);
+    doc.roundedRect(x, y, w, h, r, r, 'F');
+    if(gradArt){
+      try{ clipped(x, y, w, h, r, ()=>doc.addImage(gradArt,'JPEG',x,y,w,h,'qgrad')); }catch(_){}
+    }
+  };
+  const brandBar=(y, h)=>{
+    fill(blue); doc.rect(0, y, W, h, 'F');
+    if(barArt){ try{ doc.addImage(barArt,'JPEG',0,y,W,h,'qbar'); }catch(_){} }
+  };
+  const sectionTitle=(t, x, cy)=>{
+    fill(blue);
+    doc.roundedRect(x, cy-2, 1.1, 4, 0.55, 0.55, 'F');
+    textAt(t, x+3.2, cy, 'bold', 9.5, ink);
+  };
+
+  const brand=payload.brand||'PICO Electrónica';
+  const docTitle=payload.docTitle||'Cotización';
+  const number=str(payload.number);
+  const LOGO_RATIO=600/459;
+  const headerCache={};
+
+  // ── Encabezado ──
+  const drawHeader=(compact)=>{
+    const key=compact?'c':'f';
+    let hd=headerCache[key];
+    if(!hd){
+      const logoH=compact?12.5:19;
+      const logoW=logo?logoH*LOGO_RATIO:0;
+      const tx=logo?M+logoW+(compact?8:11):M;
+      const leftMax=compact?150:128;
+      const rightMax=compact?62:78;
+      const b=fit(brand, leftMax, 'bold', compact?12:17, 10, 2);
+      const tag=(!compact&&payload.tagline)?fit(payload.tagline, leftMax, 'normal', 9, 7.5, 2):null;
+      const contacts=compact?[]:[payload.site, payload.email].filter(Boolean);
+      // Píldoras de contacto; si no caben juntas pasan a la siguiente fila.
+      const pills=[]; let px=0, prow=0;
+      contacts.forEach(c=>{
+        const f=fit(c, leftMax-10, 'bold', 7.5, 6, 1);
+        const txt=f.arr.join(' ');
+        const w=Math.min(leftMax, widthOf(txt,'bold',f.size)+10);
+        if(px>0&&px+w>leftMax){ px=0; prow++; }
+        pills.push({txt:txt, size:f.size, x:px, row:prow, w:w});
+        px+=w+2.5;
+      });
+      const pillsH=pills.length?(prow+1)*6+(prow)*1.5:0;
+      const leftH=b.h+(tag?1+tag.h:0)+(pillsH?2.6+pillsH:0);
+      const leftW=Math.max(
+        ...b.arr.map(t=>widthOf(t,'bold',b.size)),
+        ...(tag?tag.arr.map(t=>widthOf(t,'normal',tag.size)):[0]),
+        ...pills.map(p=>p.x+p.w)
+      );
+      const t=fit(docTitle, rightMax, 'bold', compact?14:23, 11, 2);
+      const n=fit(number, rightMax-10, 'bold', compact?8.5:10, 7, 1);
+      const nTxt=n.arr.join(' ');
+      const nW=widthOf(nTxt,'bold',n.size)+(compact?8:10);
+      const nH=compact?6:7.5;
+      const rightH=t.h+(number?(compact?1.2:2)+nH:0);
+      const rightW=Math.max(nW, ...t.arr.map(s=>widthOf(s,'bold',t.size)));
+      const h=Math.max(compact?21:33, Math.max(leftH, rightH)+(compact?6:10));
+      const panelX=Math.min(W-M-rightW-h*0.42-10, W-(compact?92:112));
+      const art=quoteHeaderArt(W, h, panelX, tx+leftW+8, W-M-rightW);
+      hd=headerCache[key]={h, logoH, logoW, tx, b, tag, pills, pillsH, leftH, t, n, nTxt, nW, nH, rightH, panelX, art};
+    }
+    const cy=hd.h/2;
+    if(hd.art){
+      doc.addImage(hd.art,'JPEG',0,0,W,hd.h,'qhead'+key);
+    }else{
+      fill(blue); doc.rect(hd.panelX, 0, W-hd.panelX, hd.h, 'F');
+    }
+    brandBar(hd.h, compact?1:1.4);
     if(logo){
-      try{ doc.addImage(logo,'PNG', M, 5.2, 16, 16); }catch(_){}
+      try{ doc.addImage(logo,'PNG', M, cy-hd.logoH/2, hd.logoW, hd.logoH, 'qlogo', 'FAST'); }catch(_){}
+      stroke(line, 0.35);
+      const dx=M+hd.logoW+(hd.tx-M-hd.logoW)/2;
+      doc.line(dx, cy-hd.logoH/2, dx, cy+hd.logoH/2);
     }
-    setFont('bold', 13, white);
-    doc.text(payload.brand||'PICO Electrónica', M+19, 13);
-    setFont('normal', 8, white);
-    const contact=[payload.tagline, payload.site, payload.email].filter(Boolean).join('   ·   ');
-    doc.text(contact, M+19, 19.2);
-    setFont('bold', 14, white);
-    doc.text(payload.docTitle||'Cotización', W-M, 13, {align:'right'});
-    setFont('normal', 9, white);
-    doc.text(payload.number||'', W-M, 19.2, {align:'right'});
-  };
-  const ensureSpace=(y, need)=>{
-    if(y+need<H-12) return y;
-    doc.addPage();
-    drawHeader();
-    return 36;
-  };
-
-  drawHeader();
-  let y=36;
-  doc.setFillColor(...wash);
-  doc.roundedRect(M, y, W-M*2, 22, 3, 3, 'F');
-  const meta=[
-    ['Estado', payload.status],
-    ['Moneda', payload.currency],
-    ['Fecha', payload.date],
-    ['Elaborado por', payload.author],
-    ['Validez', payload.validity],
-    ['Referencia', payload.reference],
-    ['Entrega', payload.delivery]
-  ];
-  meta.forEach((pair, i)=>{
-    const col=i%4;
-    const row=Math.floor(i/4);
-    const x=M+4+col*68;
-    const yy=y+6+row*9;
-    setFont('bold', 7, mute);
-    doc.text(String(pair[0]).toUpperCase(), x, yy);
-    setFont('normal', 9, ink);
-    doc.text(String(pair[1]||'—'), x, yy+4.2);
-  });
-  y+=28;
-
-  setFont('bold', 9, blue);
-  doc.text('CLIENTE', M, y);
-  y+=3;
-  doc.setDrawColor(...line);
-  doc.setFillColor(255,255,255);
-  doc.roundedRect(M, y, W-M*2, 18, 3, 3, 'S');
-  const clientRows=[
-    ['Cliente', payload.client||'—', 'Teléfono', payload.phone||'—'],
-    ['Empresa / Proyecto', payload.company||'—', 'Correo', payload.clientEmail||'—'],
-    ['Dirección', payload.address||'—', '', '']
-  ];
-  clientRows.forEach((row, i)=>{
-    const yy=y+5.2+i*5;
-    setFont('bold', 7.5, mute);
-    doc.text(row[0], M+3, yy);
-    setFont('normal', 8.5, ink);
-    doc.text(String(row[1]), M+38, yy);
-    if(row[2]){
-      setFont('bold', 7.5, mute);
-      doc.text(row[2], M+155, yy);
-      setFont('normal', 8.5, ink);
-      doc.text(String(row[3]), M+178, yy);
+    let ly=cy-hd.leftH/2;
+    blockAt(hd.b.arr, hd.tx, ly+hd.b.h/2, 'bold', hd.b.size, ink);
+    ly+=hd.b.h;
+    if(hd.tag){
+      ly+=1;
+      blockAt(hd.tag.arr, hd.tx, ly+hd.tag.h/2, 'normal', hd.tag.size, mute);
+      ly+=hd.tag.h;
     }
-  });
-  y+=24;
-
-  const tableW=W-M*2;
-  const cols=[
-    {k:'n', label:'Ítem', x:M, w:12, align:'center'},
-    {k:'desc', label:'Descripción', x:M+12, w:96, align:'left'},
-    {k:'img', label:'Foto', x:M+108, w:26, align:'center'},
-    {k:'unit', label:'Unidad', x:M+134, w:24, align:'center'},
-    {k:'qty', label:'Cant.', x:M+158, w:18, align:'right'},
-    {k:'price', label:'Precio', x:M+176, w:28, align:'right'},
-    {k:'pct', label:'Desc. %', x:M+204, w:22, align:'right'},
-    {k:'sub', label:'Subtotal', x:M+226, w:tableW-226, align:'right'}
-  ];
-  const drawTableHead=()=>{
-    doc.setFillColor(...blue);
-    doc.roundedRect(M, y, W-M*2, 8, 1.5, 1.5, 'F');
-    setFont('bold', 7.5, white);
-    cols.forEach(c=>{
-      const tx=c.align==='right'?c.x+c.w-2:c.align==='center'?c.x+c.w/2:c.x+2;
-      doc.text(c.label, tx, y+5.3, {align:c.align==='left'?'left':c.align});
+    ly+=2.6;
+    hd.pills.forEach(p=>{
+      const py=ly+p.row*7.5;
+      pill(hd.tx+p.x, py, p.w, 6, blueSoft, blueTint);
+      fill(blue); doc.circle(hd.tx+p.x+3.4, py+3, 0.8, 'F');
+      textAt(p.txt, hd.tx+p.x+6, py+3, 'bold', p.size, blueDeep);
     });
-    y+=8;
+    let ry=cy-hd.rightH/2;
+    blockAt(hd.t.arr, W-M, ry+hd.t.h/2, 'bold', hd.t.size, white, 'right');
+    ry+=hd.t.h+(compact?1.2:2);
+    if(number){
+      pill(W-M-hd.nW, ry, hd.nW, hd.nH, white);
+      textAt(hd.nTxt, W-M-hd.nW/2, ry+hd.nH/2, 'bold', hd.n.size, blueDeep, 'center');
+    }
+    return hd.h+(compact?1:1.4);
   };
-  drawTableHead();
+  const newPage=()=>{
+    doc.addPage();
+    return drawHeader(true)+6;
+  };
+  const pageFooter=(page, pages)=>{
+    const cy=H-7.5;
+    stroke(line, 0.3);
+    doc.line(M, cy-4, W-M, cy-4);
+    const site=payload.site||'picosv.com';
+    fill(blue); doc.circle(M+0.9, cy, 0.9, 'F');
+    textAt(site, M+3.4, cy, 'bold', 7.5, blueDeep);
+    textAt('·   '+number, M+3.4+widthOf(site,'bold',7.5)+2.5, cy, 'normal', 7.5, mute);
+    const label='Página '+page+' de '+pages;
+    const pw=widthOf(label,'bold',7)+7;
+    pill(W-M-pw, cy-2.6, pw, 5.2, blueSoft);
+    textAt(label, W-M-pw/2, cy, 'bold', 7, blueDeep, 'center');
+    brandBar(H-1.6, 1.6);
+  };
 
+  let y=drawHeader(false)+5.5;
+
+  // ── Cliente y detalles, lado a lado ──
+  const val=v=>str(v)||'—';
+  const valColor=v=>str(v)?ink:faint;
+  const GAP=5, PAD=5, TITLE_H=10.5, LAB_H=4.2;
+  const clientW=130, metaW=CW-clientW-GAP;
+  // Cada campo: [etiqueta, valor, fracción del ancho].
+  const grid=(rows, w, style)=>{
+    const inner=w-PAD*2+3;
+    const out=rows.map(r=>{
+      let x=0;
+      const cells=r.map(d=>{
+        const cw=inner*d[2];
+        const c={label:d[0].toUpperCase(), v:d[1], x:x, badge:!!d[3], style:style, f:fit(val(d[1]), cw-(d[3]?8:4), style, 8.5, 7, 2)};
+        x+=cw; return c;
+      });
+      return {cells:cells, h:LAB_H+Math.max(...cells.map(c=>c.f.h))+2.6};
+    });
+    return {rows:out};
+  };
+  const drawGrid=(g, title, x, w, h, bg, border)=>{
+    card(x, y, w, h, bg, border);
+    sectionTitle(title, x+PAD, y+5.8);
+    let top=y+TITLE_H;
+    g.rows.forEach(r=>{
+      r.cells.forEach(c=>{
+        const cx=x+PAD+c.x, vy=top+LAB_H+c.f.h/2;
+        textAt(c.label, cx, top+1.5, 'bold', 6.3, mute);
+        if(c.badge&&str(c.v)&&c.f.arr.length===1){
+          const pw=widthOf(c.f.arr[0],'bold',c.f.size)+5.5;
+          pill(cx, vy-2.5, pw, 5, white, blueLine);
+          textAt(c.f.arr[0], cx+pw/2, vy, 'bold', c.f.size, blueDeep, 'center');
+        }else{
+          blockAt(c.f.arr, cx, vy, c.style, c.f.size, valColor(c.v));
+        }
+      });
+      top+=r.h;
+    });
+  };
+  const clientGrid=grid([
+    [['Cliente', payload.client, 0.36], ['Empresa / Proyecto', payload.company, 0.36], ['Teléfono', payload.phone, 0.28]],
+    [['Correo', payload.clientEmail, 0.36], ['Dirección', payload.address, 0.64]]
+  ], clientW, 'normal');
+  const metaGrid=grid([
+    [['Estado', payload.status, 0.24, true], ['Fecha', payload.date, 0.29], ['Moneda', payload.currency, 0.22], ['Validez', payload.validity, 0.25]],
+    [['Entrega', payload.delivery, 0.24], ['Elaborado por', payload.author, 0.29], ['Referencia', payload.reference, 0.47]]
+  ], metaW, 'bold');
+  // Alinea las filas de ambas tarjetas.
+  clientGrid.rows.forEach((r, i)=>{ r.h=metaGrid.rows[i].h=Math.max(r.h, metaGrid.rows[i].h); });
+  const infoH=TITLE_H+clientGrid.rows.reduce((s,r)=>s+r.h,0)+1.5;
+  drawGrid(clientGrid, 'Cliente', M, clientW, infoH, white, line);
+  drawGrid(metaGrid, 'Detalles', M+clientW+GAP, metaW, infoH, blueSoft, blueTint);
+  y+=infoH+5.5;
+
+  // ── Tabla de productos ──
+  const colDefs=[
+    ['n','Ítem',14,'center'],
+    ['desc','Descripción',103,'left'],
+    ['img','Foto',28,'center'],
+    ['unit','Unidad',24,'center'],
+    ['qty','Cant.',18,'center'],
+    ['price','Precio',28,'right'],
+    ['pct','Desc. %',22,'center'],
+    ['sub','Subtotal',32,'right']
+  ];
+  const C={}; let cx=M;
+  const cols=colDefs.map(d=>{
+    const c={k:d[0], label:d[1], x:cx, w:d[2], align:d[3]};
+    c.pad=d[0]==='sub'?5:2;
+    c.tx=c.align==='right'?c.x+c.w-c.pad:c.align==='center'?c.x+c.w/2:c.x+c.pad;
+    cx+=c.w; C[c.k]=c; return c;
+  });
+  const HEAD_H=8.5;
+  const drawTableHead=()=>{
+    gradBox(M, y, CW, HEAD_H, 2.5);
+    cols.forEach(c=>textAt(c.label, c.tx, y+HEAD_H/2, 'bold', 8, white, c.align));
+    y+=HEAD_H+1;
+  };
+  let headDrawn=false;
   const lines=payload.lines||[];
+  const PH_W=22, PH_H=14.5;
   for(let i=0;i<lines.length;i++){
     const it=lines[i];
-    setFont('normal', 8, ink);
-    const descLines=doc.splitTextToSize(it.desc||'—', 90);
-    const rowH=Math.max(20, descLines.length*3.7+7);
-    if(y+rowH>H-14){
-      doc.addPage();
-      drawHeader();
-      y=36;
-      drawTableHead();
+    const desc=fit(it.desc||'—', C.desc.w-6, 'normal', 9, 7, 8);
+    const dLead=desc.size*PT*1.4;
+    const unit=fit(it.unit||'—', C.unit.w-3, 'normal', 8.5, 7, 3);
+    const rowH=Math.max(PH_H+3.5, desc.arr.length*dLead+6, unit.h+6);
+    if(y+rowH+(headDrawn?0:HEAD_H+1)>BOTTOM){
+      y=newPage();
+      headDrawn=false;
     }
-    if(i%2===0){
-      doc.setFillColor(...wash);
-      doc.rect(M, y, W-M*2, rowH, 'F');
+    if(!headDrawn){ drawTableHead(); headDrawn=true; }
+    if(i%2===1){
+      fill(wash);
+      doc.roundedRect(M, y, CW, rowH, 2, 2, 'F');
     }
+    stroke(line, 0.2);
+    doc.line(M+2, y+rowH, W-M-2, y+rowH);
     const mid=y+rowH/2;
-    setFont('bold', 8, ink);
-    doc.text(String(i+1), M+6, mid+1, {align:'center'});
-    setFont('normal', 8, ink);
-    doc.text(descLines, M+14, y+5);
+
+    fill(blueSoft); doc.circle(C.n.tx, mid, 3.3, 'F');
+    textAt(String(i+1), C.n.tx, mid, 'bold', i>=99?6.5:8, blueDeep, 'center');
+    blockAt(desc.arr, C.desc.tx, mid, 'normal', desc.size, ink, 'left', dLead);
+
+    // El marco sigue la proporción real de la foto.
+    let drawn=false;
     if(it.photoDataUrl){
       try{
         const fmt=it.photoDataUrl.indexOf('image/png')>=0?'PNG':'JPEG';
-        doc.addImage(it.photoDataUrl, fmt, M+112, y+(rowH-15)/2, 18, 15);
+        const props=doc.getImageProperties(it.photoDataUrl);
+        const ratio=(props.width||1)/(props.height||1);
+        let iw=PH_W, ih=PH_W/ratio;
+        if(ih>PH_H){ ih=PH_H; iw=PH_H*ratio; }
+        const fw=Math.max(iw, 10), fh=Math.max(ih, 8);
+        const fx=C.img.tx-fw/2, fy=mid-fh/2;
+        fill(white);
+        doc.roundedRect(fx, fy, fw, fh, 1.8, 1.8, 'F');
+        clipped(fx, fy, fw, fh, 1.8, ()=>doc.addImage(it.photoDataUrl, fmt, C.img.tx-iw/2, mid-ih/2, iw, ih, 'qimg'+i));
+        stroke(line, 0.25);
+        doc.roundedRect(fx, fy, fw, fh, 1.8, 1.8, 'S');
+        drawn=true;
       }catch(_){}
     }
-    setFont('normal', 8, ink);
-    doc.text(it.unit||'—', M+146, mid+1, {align:'center'});
-    doc.text(String(it.qty), M+174, mid+1, {align:'right'});
-    doc.text(quoteMoney(it.price), M+202, mid+1, {align:'right'});
-    doc.text(it.discountPct?String(it.discountPct):'—', M+224, mid+1, {align:'right'});
-    setFont('bold', 8, ink);
-    doc.text(quoteMoney(quoteLineSubtotal(it)), W-M-2, mid+1, {align:'right'});
+    if(!drawn){
+      // Ícono simple de imagen cuando la línea no tiene foto.
+      card(C.img.tx-PH_H/2, mid-PH_H/2, PH_H, PH_H, [242,243,246], line, 1.8);
+      stroke([190,192,200], 0.3);
+      const ix=C.img.tx, iy=mid;
+      doc.roundedRect(ix-3, iy-2.3, 6, 4.6, 0.7, 0.7, 'S');
+      doc.circle(ix-1.3, iy-0.8, 0.55, 'S');
+      doc.line(ix-2.2, iy+1.6, ix-0.6, iy+0.3);
+      doc.line(ix-0.6, iy+0.3, ix+0.3, iy+1);
+      doc.line(ix+0.3, iy+1, ix+1.3, iy-0.1);
+      doc.line(ix+1.3, iy-0.1, ix+2.4, iy+1.6);
+    }
+
+    blockAt(unit.arr, C.unit.tx, mid, 'normal', unit.size, body, 'center');
+    const cell=(k, t, style, size, color)=>{
+      const c=C[k];
+      const f=fit(t, c.w-c.pad-2, style, size, 6.5, 1);
+      blockAt(f.arr, c.tx, mid, style, f.size, color, c.align);
+    };
+    cell('qty', String(it.qty), 'normal', 8.5, body);
+    cell('price', quoteMoney(it.price), 'normal', 8.5, body);
+    if(it.discountPct){
+      const t=String(it.discountPct);
+      const pw=Math.max(9, widthOf(t,'bold',8)+5);
+      pill(C.pct.tx-pw/2, mid-2.7, pw, 5.4, blueSoft);
+      textAt(t, C.pct.tx, mid, 'bold', 8, blueDeep, 'center');
+    }else{
+      cell('pct', '—', 'normal', 8.5, faint);
+    }
+    cell('sub', quoteMoney(quoteLineSubtotal(it)), 'bold', 9, ink);
     y+=rowH;
   }
 
-  const boxW=108;
-  const leftW=W-M*2-boxW-6;
+  // ── Condiciones y totales ──
+  const boxW=100;
+  const leftW=CW-boxW-GAP;
   const notes=[
     ['Pago', payload.pay],
     ['Entrega', payload.deliveryFoot||payload.delivery],
     ['Validez', payload.validityFoot||payload.validity],
     ['Notas', payload.notes]
   ];
-  setFont('normal', 7.5, ink);
-  const noteBlocks=notes.map(pair=>doc.splitTextToSize(String(pair[1]||'—'), leftW-30));
-  const notesH=12+noteBlocks.reduce((s,lines)=>s+Math.max(1, lines.length)*4.2, 0)+4;
-  const blockH=Math.max(38, notesH);
-  y=ensureSpace(y+4, blockH+2);
-  y+=4;
-  doc.setFillColor(...wash);
-  doc.roundedRect(M, y, leftW, blockH, 3, 3, 'F');
-  setFont('bold', 8, blue);
-  doc.text('CONDICIONES', M+4, y+6);
-  let ny=y+12;
+  const nLab=20, nSize=8, nLead=3.8;
+  const noteBlocks=notes.map(pair=>wrap(val(pair[1]), leftW-PAD*2-nLab, 'normal', nSize));
+  const notesH=TITLE_H+noteBlocks.reduce((s,b)=>s+b.length*nLead+1.2, 0)+3;
+  const blockH=Math.max(36, notesH);
+  y+=5.5;
+  if(y+blockH>BOTTOM) y=newPage();
+
+  card(M, y, leftW, blockH, wash, line);
+  sectionTitle('Condiciones', M+PAD, y+5.8);
+  const nGap=1.2+Math.min(1, Math.max(0, blockH-notesH)/notes.length);
+  let ny=y+TITLE_H+0.5;
   notes.forEach((pair, i)=>{
-    setFont('bold', 7.5, mute);
-    doc.text(pair[0], M+4, ny);
-    setFont('normal', 7.5, ink);
-    doc.text(noteBlocks[i], M+24, ny);
-    ny+=Math.max(1, noteBlocks[i].length)*4.2;
+    const b=noteBlocks[i];
+    const h=b.length*nLead;
+    const first=baseFor(ny+h/2, nSize, b.length, nLead);
+    setFont('bold', nSize, blueDeep);
+    doc.text(pair[0], M+PAD, first);
+    blockAt(b, M+PAD+nLab, ny+h/2, 'normal', nSize, str(pair[1])?body:faint, 'left', nLead);
+    ny+=h+nGap;
   });
 
-  const tx=M+leftW+6;
-  doc.setFillColor(255,255,255);
-  doc.setDrawColor(...line);
-  doc.roundedRect(tx, y, boxW, blockH, 3, 3, 'S');
+  const tx=M+leftW+GAP;
+  card(tx, y, boxW, blockH);
   const tot=payload.totals||quoteTotals(lines, 0, 0);
   const totRows=[
     ['Subtotal general', quoteMoney(tot.subtotal)],
     ['Descuento adicional', quoteMoney(tot.discount)],
     ['Costo de envío', quoteMoney(tot.shipping)]
   ];
+  const payH=11, payY=y+blockH-payH-3;
+  const step=Math.min(8, (payY-y-3)/3);
+  const start=y+2+((payY-y-3)-step*3)/2;
   totRows.forEach((pair, i)=>{
-    setFont('normal', 8.5, ink);
-    doc.text(pair[0], tx+4, y+8+i*6.2);
-    doc.text(pair[1], tx+boxW-4, y+8+i*6.2, {align:'right'});
+    const mid=start+step*(i+0.5);
+    textAt(pair[0], tx+PAD+1, mid, 'normal', 8.5, mute);
+    textAt(pair[1], tx+boxW-PAD-1, mid, 'bold', 8.5, ink, 'right');
+    if(i<2){
+      stroke([238,238,242], 0.2);
+      doc.line(tx+PAD+1, mid+step/2, tx+boxW-PAD-1, mid+step/2);
+    }
   });
-  doc.setFillColor(...blue);
-  doc.roundedRect(tx+3, y+blockH-12, boxW-6, 8.5, 2, 2, 'F');
-  setFont('bold', 9, white);
-  doc.text('Total a pagar', tx+6, y+blockH-6.4);
-  doc.text(quoteMoney(tot.total), tx+boxW-6, y+blockH-6.4, {align:'right'});
+  gradBox(tx+3, payY, boxW-6, payH, 2.8);
+  textAt('Total a pagar', tx+PAD+3, payY+payH/2, 'bold', 10, white);
+  const payFit=fit(quoteMoney(tot.total), boxW-46, 'bold', 13, 9, 1);
+  textAt(quoteMoney(tot.total), tx+boxW-PAD-3, payY+payH/2, 'bold', payFit.size, white, 'right');
 
   const pages=doc.getNumberOfPages();
   for(let p=1;p<=pages;p++){
