@@ -1079,6 +1079,52 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
   .pack-total-val{font-size:52px}
   .pack-tap-btn{min-height:108px;font-size:22px}
 }
+
+/* ── COTIZACIONES (solo PDF, sin guardar) ── */
+.quote-wrap{display:flex;flex-direction:column;gap:16px}
+.quote-hero{background:linear-gradient(135deg,var(--b400),var(--s400));border-radius:var(--rlg);padding:20px 22px;color:#fff;box-shadow:0 6px 24px rgba(74,168,232,.28);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.quote-hero h2{font-size:20px;font-weight:700;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
+.quote-hero p{font-size:13px;opacity:.86;margin-top:3px;max-width:560px}
+.quote-hero-actions{display:flex;gap:8px;flex-wrap:wrap}
+.quote-hero .btn-secondary{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.32);color:#fff}
+.quote-hero .btn-add{width:auto;padding:10px 16px;box-shadow:none;background:#fff;color:var(--b600)}
+.quote-note{font-size:12.5px;color:var(--ts);background:var(--wh);border:1px solid var(--b100);border-radius:var(--rsm);padding:10px 13px;line-height:1.45}
+.quote-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.quote-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quote-fields .field-span{grid-column:1/-1}
+.quote-lines{display:flex;flex-direction:column;gap:10px}
+.quote-line{border:1.5px solid var(--b100);border-radius:var(--rmd);background:var(--b50);padding:12px;display:grid;grid-template-columns:76px 1fr;gap:12px}
+.quote-line-photo{width:76px;height:76px;border-radius:12px;border:1.5px solid var(--b100);background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--tm);font-size:22px}
+.quote-line-photo img{width:100%;height:100%;object-fit:contain}
+.quote-line-main{display:flex;flex-direction:column;gap:8px;min-width:0}
+.quote-line-main textarea{width:100%;min-height:64px;resize:vertical;background:#fff;border:1.5px solid var(--b100);border-radius:var(--rsm);padding:8px 10px;font-size:13.5px;font-family:inherit;color:var(--tp);outline:none}
+.quote-line-nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.quote-line-nums label,.quote-line-actions{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--tm)}
+.quote-line-nums input{width:100%;margin-top:3px;background:#fff;border:1.5px solid var(--b100);border-radius:8px;padding:7px 8px;font-size:13px;font-family:inherit;color:var(--tp);outline:none}
+.quote-line-sub{display:flex;align-items:flex-end;font-size:14px;font-weight:800;color:var(--b600);padding-bottom:6px}
+.quote-line-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;text-transform:none;letter-spacing:0;font-weight:600}
+.quote-line-actions button{padding:6px 10px;border-radius:var(--rp);border:1.5px solid var(--b200);background:#fff;color:var(--b600);font-size:12px;font-weight:700;font-family:inherit;cursor:pointer}
+.quote-line-actions .quote-rm{border-color:var(--r100);color:var(--r600)}
+.quote-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.quote-toolbar .btn-secondary,.quote-toolbar .btn-add{width:auto;padding:9px 14px}
+.quote-totals{display:flex;flex-direction:column;gap:8px}
+.quote-total-row{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:13.5px;color:var(--tp)}
+.quote-total-row input{width:110px;background:var(--b50);border:1.5px solid var(--b100);border-radius:8px;padding:7px 8px;font-family:inherit;color:var(--tp);text-align:right}
+.quote-total-pay{margin-top:4px;background:linear-gradient(135deg,var(--b400),var(--s400));color:#fff;border-radius:var(--rmd);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:16px}
+.quote-empty{padding:18px 12px;text-align:center;color:var(--tm);font-size:13px;background:var(--b50);border:1.5px dashed var(--b200);border-radius:var(--rmd)}
+.quote-pick-list{max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.quote-pick-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1.5px solid var(--b100);border-radius:12px;background:#fff;cursor:pointer;text-align:left;font-family:inherit;width:100%}
+.quote-pick-item:hover{border-color:var(--b300);background:var(--b50)}
+.quote-pick-item img,.quote-pick-ph{width:40px;height:40px;border-radius:8px;object-fit:contain;background:var(--b50);border:1px solid var(--b100);flex-shrink:0}
+.quote-pick-name{font-size:13px;font-weight:700;color:var(--tp)}
+.quote-pick-meta{font-size:11.5px;color:var(--tm)}
+@media(max-width:900px){
+  .quote-grid,.quote-fields{grid-template-columns:1fr}
+  .quote-line{grid-template-columns:64px 1fr}
+  .quote-line-photo{width:64px;height:64px}
+  .quote-line-nums{grid-template-columns:1fr 1fr}
+}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
@@ -1254,6 +1300,7 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
   <div class="tabs-group">
     <div class="tabs-label">Funcionalidades</div>
     <div class="tabs">
+      <button class="tab-btn" data-tab="inv-cotizacion" onclick="switchTab('inv-cotizacion',this)"><i class="ti ti-file-description"></i>Cotizaciones</button>
       <button class="tab-btn" data-tab="inv-contador" onclick="switchTab('inv-contador',this)"><i class="ti ti-calculator"></i>Contador</button>
     </div>
   </div>
@@ -2527,6 +2574,101 @@ body.pos-mode .pos-shell{flex:1;min-height:0;height:100%;max-height:none;overflo
     </div>
   </div>
 
+
+  <!-- ═══ COTIZACIONES ═══ -->
+  <div class="tab-content" id="tab-inv-cotizacion">
+    <div class="quote-wrap">
+      <div class="quote-hero">
+        <div>
+          <h2><i class="ti ti-file-description"></i>Cotización</h2>
+          <p>Arma el PDF, edita cualquier dato y descárgalo. No se guarda en el inventario ni descuenta stock.</p>
+        </div>
+        <div class="quote-hero-actions">
+          <button type="button" class="btn-secondary" onclick="resetQuoteDraft()"><i class="ti ti-plus"></i>Nueva</button>
+          <button type="button" class="btn-add" id="quote-download-btn" onclick="downloadQuotePdf()"><i class="ti ti-download"></i>Descargar PDF</button>
+        </div>
+      </div>
+      <div class="quote-note"><i class="ti ti-info-circle" style="margin-right:5px"></i>El número siguiente se guarda solo en este navegador. Las fotos que subas aquí se usan únicamente para este PDF: no van a la tienda ni a la base de datos.</div>
+
+      <div class="panel">
+        <div class="panel-hd"><div class="phd-icon"><i class="ti ti-building-store"></i></div><div><div class="ptitle">Encabezado</div><div class="psub">Textos de la cotización, todos editables</div></div></div>
+        <div class="form-body quote-fields">
+          <div class="field"><label>Nombre comercial</label><input type="text" id="q-brand" autocomplete="off"></div>
+          <div class="field"><label>Título del documento</label><input type="text" id="q-doctitle" autocomplete="off"></div>
+          <div class="field field-span"><label>Lema</label><input type="text" id="q-tagline" autocomplete="off"></div>
+          <div class="field"><label>Sitio</label><input type="text" id="q-site" autocomplete="off"></div>
+          <div class="field"><label>Correo</label><input type="text" id="q-email" autocomplete="off"></div>
+          <div class="field"><label>N° de cotización</label><input type="text" id="q-number" autocomplete="off" oninput="onQuoteNumberInput()"></div>
+          <div class="field"><label>Estado</label><input type="text" id="q-status" autocomplete="off"></div>
+          <div class="field"><label>Moneda</label><input type="text" id="q-currency" autocomplete="off"></div>
+          <div class="field"><label>Fecha</label><input type="date" id="q-date"></div>
+          <div class="field"><label>Elaborado por</label><input type="text" id="q-author" autocomplete="off"></div>
+          <div class="field"><label>Validez</label><input type="text" id="q-validity" autocomplete="off"></div>
+          <div class="field"><label>Referencia</label><input type="text" id="q-ref" autocomplete="off"></div>
+          <div class="field"><label>Tiempo de entrega</label><input type="text" id="q-delivery" autocomplete="off" oninput="syncQuoteDelivery()"></div>
+        </div>
+      </div>
+
+      <div class="quote-grid">
+        <div class="panel">
+          <div class="panel-hd"><div class="phd-icon"><i class="ti ti-user"></i></div><div><div class="ptitle">Cliente</div><div class="psub">Puede quedar en blanco</div></div></div>
+          <div class="form-body quote-fields">
+            <div class="field"><label>Cliente</label><input type="text" id="q-client" autocomplete="off"></div>
+            <div class="field"><label>Teléfono</label><input type="text" id="q-phone" autocomplete="off"></div>
+            <div class="field"><label>Empresa / Proyecto</label><input type="text" id="q-company" autocomplete="off"></div>
+            <div class="field"><label>Correo</label><input type="text" id="q-client-email" autocomplete="off"></div>
+            <div class="field field-span"><label>Dirección</label><input type="text" id="q-address" autocomplete="off"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-hd"><div class="phd-icon"><i class="ti ti-receipt"></i></div><div><div class="ptitle">Totales</div><div class="psub">Se calculan con las líneas</div></div></div>
+          <div class="form-body quote-totals">
+            <div class="quote-total-row"><span>Subtotal general</span><strong id="q-subtotal">$0.00</strong></div>
+            <div class="quote-total-row"><label for="q-extra-disc">Descuento adicional ($)</label><input type="number" id="q-extra-disc" min="0" step="0.01" value="0" oninput="renderQuoteTotals()"></div>
+            <div class="quote-total-row"><label for="q-shipping">Costo de envío ($)</label><input type="number" id="q-shipping" min="0" step="0.01" value="3.49" oninput="renderQuoteTotals()"></div>
+            <div class="quote-total-pay"><span>Total a pagar</span><span id="q-total">$0.00</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hd"><div class="phd-icon"><i class="ti ti-list-details"></i></div><div><div class="ptitle">Productos</div><div class="psub">Del inventario o escritos a mano. El precio de lista se puede cambiar.</div></div></div>
+        <div class="form-body">
+          <div class="quote-toolbar">
+            <button type="button" class="btn-add" onclick="openQuotePicker()"><i class="ti ti-package"></i>Agregar del inventario</button>
+            <button type="button" class="btn-secondary" onclick="addFreeQuoteLine()"><i class="ti ti-pencil"></i>Línea libre</button>
+          </div>
+          <div class="quote-lines" id="quote-lines"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hd"><div class="phd-icon"><i class="ti ti-notes"></i></div><div><div class="ptitle">Condiciones</div><div class="psub">Aparecen al pie del PDF</div></div></div>
+        <div class="form-body quote-fields">
+          <div class="field field-span"><label>Forma de pago</label><input type="text" id="q-pay" autocomplete="off"></div>
+          <div class="field"><label>Tiempo de entrega</label><input type="text" id="q-delivery-foot" autocomplete="off" oninput="this.dataset.touched='1'"></div>
+          <div class="field"><label>Validez de la oferta</label><input type="text" id="q-validity-foot" autocomplete="off"></div>
+          <div class="field field-span"><label>Notas adicionales</label><textarea id="q-notes"></textarea></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<div class="overlay" id="quote-pick-overlay" onclick="if(event.target===this)closeQuotePicker()">
+  <div class="modal-box">
+    <div class="pm-header">
+      <div class="pm-name">Agregar del inventario</div>
+      <div class="pm-desc">Se carga el precio de lista, sin el descuento de la tienda. Después puedes editarlo.</div>
+    </div>
+    <div class="edit-body">
+      <div class="search-wrap" style="margin-bottom:8px"><i class="ti ti-search"></i><input type="text" id="quote-pick-search" placeholder="Buscar producto…" oninput="renderQuotePicker()" autocomplete="off"></div>
+      <div class="quote-pick-list" id="quote-pick-list"></div>
+    </div>
+    <div class="edit-footer"><button type="button" class="btn-secondary" onclick="closeQuotePicker()">Cerrar</button></div>
+  </div>
+</div>
+<input type="file" id="quote-photo-input" accept="image/*" hidden onchange="onQuotePhotoPicked(event)">
+
   <!-- ═══ CONTADOR DE PAQUETES ═══ -->
   <div class="tab-content" id="tab-inv-contador">
     <div class="pack-wrap">
@@ -3758,6 +3900,10 @@ function attachInventoryListeners(){
     renderGroupsTab();
     if(typeof syncOrdenFromProducts==='function') syncOrdenFromProducts();
     if(typeof refreshPosIfActive==='function') refreshPosIfActive();
+    if(typeof renderQuotePicker==='function'){
+      const qov=document.getElementById('quote-pick-overlay');
+      if(qov&&qov.classList.contains('open')) renderQuotePicker();
+    }
     if(activePid&&activeSucursal){
       const ap=products.find(x=>x.id===activePid);
       if(ap){
@@ -4149,6 +4295,7 @@ function doSwitchTab(name,btn){
   if(name==='inv-calendario') startCalendarioListener();
   if(name==='inv-preventa') startPreventaListener();
   if(name==='inv-contador') renderPackCounter();
+  if(name==='inv-cotizacion') initQuoteTab();
   if(name==='inv-grupos'){renderGroupsTab();renderAllGroupBuilders();}
   if(name==='facturas') updateFacSedeChrome();
   if(name==='inv-orden') renderOrdenList();
@@ -13381,6 +13528,656 @@ function initPackCounter(){
   document.addEventListener('keydown',packCounterOnKeyDown,true);
 }
 initPackCounter();
+
+/* PICO_QUOTE_START
+ * Cotización de productos: solo genera y descarga el PDF.
+ * No escribe Firestore, no sube fotos y no mueve stock.
+ * El siguiente número vive en localStorage de este navegador.
+ */
+const QUOTE_SEQ_KEY='pico_cotizacion_seq_v1';
+const QUOTE_SEQ_START_2026=128; // las muestras llegan a COT-2026-127
+let quoteLines=[];
+let quotePhotoLineId=null;
+let quoteReady=false;
+let quoteFontState=null;
+let quoteLogoCache=null;
+
+function quoteMoney(n){
+  const v=Number(n);
+  const x=isFinite(v)?v:0;
+  return '$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function quoteNum(v, fallback){
+  const n=parseFloat(v);
+  return isFinite(n)?n:(fallback||0);
+}
+function quoteLineSubtotal(line){
+  const qty=Math.max(0, quoteNum(line&&line.qty, 0));
+  const price=Math.max(0, quoteNum(line&&line.price, 0));
+  let pct=quoteNum(line&&line.discountPct, 0);
+  if(pct<0) pct=0;
+  if(pct>100) pct=100;
+  return +(qty*price*(1-pct/100)).toFixed(2);
+}
+function quoteTotals(lines, extraDisc, shipping){
+  const sub=+( (lines||[]).reduce((s,l)=>s+quoteLineSubtotal(l),0) ).toFixed(2);
+  const disc=Math.max(0, quoteNum(extraDisc, 0));
+  const ship=Math.max(0, quoteNum(shipping, 0));
+  const total=+Math.max(0, sub-disc+ship).toFixed(2);
+  return {subtotal:sub, discount:disc, shipping:ship, total:total};
+}
+function quoteSeqFromLabel(text){
+  const groups=String(text||'').match(/\d+/g);
+  if(!groups||!groups.length) return null;
+  const n=parseInt(groups[groups.length-1],10);
+  return isFinite(n)?n:null;
+}
+function quotePdfFilename(numberText){
+  const seq=quoteSeqFromLabel(numberText);
+  const token=seq!=null?String(seq):String(numberText||'cotizacion').replace(/[^\w.-]+/g,'_')||'cotizacion';
+  return 'CotizacionsProductosDisponibles'+token+'.pdf';
+}
+function quoteYearNow(){ return new Date().getFullYear(); }
+function quoteDefaultNext(year){ return year===2026?QUOTE_SEQ_START_2026:1; }
+function readQuoteSeqState(){
+  const year=quoteYearNow();
+  let next=quoteDefaultNext(year);
+  try{
+    const raw=JSON.parse(localStorage.getItem(QUOTE_SEQ_KEY)||'null');
+    if(raw&&Number(raw.year)===year&&isFinite(Number(raw.next))&&Number(raw.next)>=1){
+      next=Math.floor(Number(raw.next));
+    }
+  }catch(_){}
+  return {year:year, next:next};
+}
+function writeQuoteSeqNext(next){
+  const n=Math.max(1, Math.floor(Number(next)||1));
+  try{ localStorage.setItem(QUOTE_SEQ_KEY, JSON.stringify({year:quoteYearNow(), next:n})); }catch(_){}
+  return n;
+}
+function formatQuoteNumber(seq){
+  return 'COT-'+quoteYearNow()+'-'+seq;
+}
+function bumpQuoteSeqAfterUse(usedSeq){
+  const st=readQuoteSeqState();
+  const candidate=isFinite(usedSeq)?(Math.floor(usedSeq)+1):st.next;
+  return writeQuoteSeqNext(Math.max(st.next, candidate));
+}
+function quoteToday(){
+  const d=new Date();
+  const z=n=>String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());
+}
+function quoteField(id){
+  const el=document.getElementById(id);
+  return el?String(el.value||'').trim():'';
+}
+function setQuoteField(id, value){
+  const el=document.getElementById(id);
+  if(el) el.value=value==null?'':value;
+}
+function quoteLineId(){
+  return 'ql_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+}
+function blankQuoteLine(){
+  return {id:quoteLineId(), desc:'', unit:'Pieza', qty:1, price:0, discountPct:'', photoDataUrl:'', photoLabel:''};
+}
+function quoteAuthorDefault(){
+  try{
+    if(typeof sellerDisplayName==='function'){
+      const n=sellerDisplayName();
+      if(n&&n!=='—'&&n!=='Vendedor') return n;
+    }
+  }catch(_){}
+  return '';
+}
+function fillQuoteDefaults(keepNumber){
+  setQuoteField('q-brand','PICO Electrónica');
+  setQuoteField('q-doctitle','Cotización');
+  setQuoteField('q-tagline','Tienda de componentes electrónicos en El Salvador');
+  setQuoteField('q-site','picosv.com');
+  setQuoteField('q-email','picosvsupport@gmail.com');
+  if(!keepNumber) setQuoteField('q-number', formatQuoteNumber(readQuoteSeqState().next));
+  setQuoteField('q-status','Borrador');
+  setQuoteField('q-currency','USD ($)');
+  setQuoteField('q-date', quoteToday());
+  setQuoteField('q-author', quoteAuthorDefault());
+  setQuoteField('q-validity','45 días');
+  setQuoteField('q-ref','');
+  setQuoteField('q-delivery','2-4 semanas');
+  setQuoteField('q-client','');
+  setQuoteField('q-phone','');
+  setQuoteField('q-company','');
+  setQuoteField('q-client-email','');
+  setQuoteField('q-address','');
+  setQuoteField('q-extra-disc','0');
+  setQuoteField('q-shipping','3.49');
+  setQuoteField('q-pay','50% anticipo y 50% al recibir');
+  setQuoteField('q-delivery-foot','2-4 semanas');
+  setQuoteField('q-validity-foot','45 días calendario a partir de la fecha de emisión.');
+  setQuoteField('q-notes','Los precios están expresados en USD. Todas las ventas son finales.');
+}
+function resetQuoteDraft(){
+  quoteLines=[];
+  fillQuoteDefaults(false);
+  renderQuoteLines();
+  renderQuoteTotals();
+  showToast('Cotización nueva · '+quoteField('q-number'),'ti-file-description');
+}
+function initQuoteTab(){
+  if(!quoteReady){
+    fillQuoteDefaults(false);
+    quoteReady=true;
+  }else if(!quoteField('q-number')){
+    setQuoteField('q-number', formatQuoteNumber(readQuoteSeqState().next));
+  }
+  renderQuoteLines();
+  renderQuoteTotals();
+}
+function onQuoteNumberInput(){
+  const hint=document.getElementById('quote-download-btn');
+  if(hint) hint.title=quotePdfFilename(quoteField('q-number'));
+}
+function syncQuoteDelivery(){
+  const foot=document.getElementById('q-delivery-foot');
+  const top=document.getElementById('q-delivery');
+  if(foot&&top&&(!foot.dataset.touched||foot.value===foot.dataset.prev)){
+    foot.value=top.value;
+    foot.dataset.prev=top.value;
+  }
+}
+function renderQuoteTotals(){
+  const t=quoteTotals(quoteLines, quoteField('q-extra-disc'), quoteField('q-shipping'));
+  const sub=document.getElementById('q-subtotal');
+  const tot=document.getElementById('q-total');
+  if(sub) sub.textContent=quoteMoney(t.subtotal);
+  if(tot) tot.textContent=quoteMoney(t.total);
+  quoteLines.forEach(line=>{
+    const el=document.getElementById('q-sub-'+line.id);
+    if(el) el.textContent=quoteMoney(quoteLineSubtotal(line));
+  });
+}
+function renderQuoteLines(){
+  const box=document.getElementById('quote-lines');
+  if(!box) return;
+  if(!quoteLines.length){
+    box.innerHTML='<div class="quote-empty">Todavía no hay productos. Agrega uno del inventario o una línea libre.</div>';
+    return;
+  }
+  box.innerHTML=quoteLines.map((line, idx)=>{
+    const photo=line.photoDataUrl
+      ? '<img src="'+line.photoDataUrl+'" alt="">'
+      : '<i class="ti ti-photo"></i>';
+    return '<div class="quote-line" data-line="'+esc(line.id)+'">'
+      +'<div class="quote-line-photo" id="q-photo-'+esc(line.id)+'">'+photo+'</div>'
+      +'<div class="quote-line-main">'
+      +'<div style="font-size:11px;font-weight:800;color:var(--b600)">Ítem '+(idx+1)+(line.photoLabel?' · '+esc(line.photoLabel):'')+'</div>'
+      +'<textarea id="q-desc-'+esc(line.id)+'" placeholder="Descripción del producto" oninput="onQuoteLineInput(\''+line.id+'\',\'desc\',this.value)">'+esc(line.desc)+'</textarea>'
+      +'<div class="quote-line-nums">'
+      +'<label>Unidad<input id="q-unit-'+esc(line.id)+'" value="'+esc(line.unit)+'" oninput="onQuoteLineInput(\''+line.id+'\',\'unit\',this.value)"></label>'
+      +'<label>Cantidad<input id="q-qty-'+esc(line.id)+'" type="number" min="0" step="1" value="'+esc(String(line.qty))+'" oninput="onQuoteLineInput(\''+line.id+'\',\'qty\',this.value)"></label>'
+      +'<label>Precio<input id="q-price-'+esc(line.id)+'" type="number" min="0" step="0.01" value="'+esc(String(line.price))+'" oninput="onQuoteLineInput(\''+line.id+'\',\'price\',this.value)"></label>'
+      +'<label>Desc. %<input id="q-pct-'+esc(line.id)+'" type="number" min="0" max="100" step="0.01" value="'+esc(String(line.discountPct))+'" placeholder="0" oninput="onQuoteLineInput(\''+line.id+'\',\'discountPct\',this.value)"></label>'
+      +'<div class="quote-line-sub" id="q-sub-'+esc(line.id)+'">'+quoteMoney(quoteLineSubtotal(line))+'</div>'
+      +'</div>'
+      +'<div class="quote-line-actions">'
+      +'<button type="button" onclick="pickQuotePhoto(\''+line.id+'\')"><i class="ti ti-upload"></i> Foto para el PDF</button>'
+      +(line.photoDataUrl?'<button type="button" onclick="clearQuotePhoto(\''+line.id+'\')">Quitar foto</button>':'')
+      +'<button type="button" class="quote-rm" onclick="removeQuoteLine(\''+line.id+'\')">Quitar línea</button>'
+      +'</div></div></div>';
+  }).join('');
+}
+function onQuoteLineInput(id, key, value){
+  const line=quoteLines.find(l=>l.id===id);
+  if(!line) return;
+  line[key]=value;
+  renderQuoteTotals();
+}
+function addFreeQuoteLine(){
+  quoteLines.push(blankQuoteLine());
+  renderQuoteLines();
+  renderQuoteTotals();
+}
+function removeQuoteLine(id){
+  quoteLines=quoteLines.filter(l=>l.id!==id);
+  renderQuoteLines();
+  renderQuoteTotals();
+}
+function quoteProductDescription(p){
+  const name=String(p&&p.name||'').trim();
+  const desc=String(p&&p.desc||'').trim();
+  return name||desc;
+}
+async function addInventoryQuoteLine(pid){
+  const p=(products||[]).find(x=>x.id===pid);
+  if(!p){ showToast('Producto no encontrado','ti-alert-circle'); return; }
+  const line=blankQuoteLine();
+  line.desc=quoteProductDescription(p);
+  line.price=quoteNum(p.price, 0); // precio de lista, sin descuento de tienda
+  line.discountPct='';
+  quoteLines.push(line);
+  closeQuotePicker();
+  renderQuoteLines();
+  renderQuoteTotals();
+  if(p.imageUrl){
+    try{
+      line.photoDataUrl=await quoteImageForPdf(p.imageUrl);
+      line.photoLabel='Foto del producto';
+      renderQuoteLines();
+    }catch(e){
+      showToast('No se pudo leer la foto publicada. Puedes subir otra solo para el PDF.','ti-alert-circle');
+    }
+  }
+}
+function openQuotePicker(){
+  const ov=document.getElementById('quote-pick-overlay');
+  if(ov) ov.classList.add('open');
+  const search=document.getElementById('quote-pick-search');
+  if(search){ search.value=''; setTimeout(()=>search.focus(),40); }
+  renderQuotePicker();
+}
+function closeQuotePicker(){
+  const ov=document.getElementById('quote-pick-overlay');
+  if(ov) ov.classList.remove('open');
+}
+function renderQuotePicker(){
+  const box=document.getElementById('quote-pick-list');
+  if(!box) return;
+  const raw=(document.getElementById('quote-pick-search')||{}).value||'';
+  let list=(products||[]).slice();
+  if(typeof filterProductsBySearch==='function'){
+    const ranked=filterProductsBySearch(list, raw);
+    list=ranked.searching?ranked.list:list.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'es'));
+  }
+  if(!list.length){
+    box.innerHTML='<div class="quote-empty">No hay productos con esa búsqueda.</div>';
+    return;
+  }
+  box.innerHTML=list.slice(0,40).map(p=>{
+    const img=p.imageUrl?'<img src="'+esc(p.imageUrl)+'" alt="">':'<span class="quote-pick-ph"></span>';
+    return '<button type="button" class="quote-pick-item" onclick="addInventoryQuoteLine(\''+esc(p.id)+'\')">'
+      +img+'<span><div class="quote-pick-name">'+esc(p.name||'Producto')+'</div>'
+      +'<div class="quote-pick-meta">Precio de lista '+quoteMoney(p.price)+'</div></span></button>';
+  }).join('');
+}
+function pickQuotePhoto(id){
+  quotePhotoLineId=id;
+  const input=document.getElementById('quote-photo-input');
+  if(!input) return;
+  input.value='';
+  input.click();
+}
+function clearQuotePhoto(id){
+  const line=quoteLines.find(l=>l.id===id);
+  if(!line) return;
+  line.photoDataUrl='';
+  line.photoLabel='';
+  renderQuoteLines();
+}
+async function onQuotePhotoPicked(ev){
+  const file=ev&&ev.target&&ev.target.files&&ev.target.files[0];
+  const id=quotePhotoLineId;
+  quotePhotoLineId=null;
+  if(!file||!id) return;
+  if(!/^image\//.test(file.type||'')){
+    showToast('Elige una imagen','ti-alert-circle');
+    return;
+  }
+  const line=quoteLines.find(l=>l.id===id);
+  if(!line) return;
+  try{
+    const dataUrl=await quoteFileToDataUrl(file);
+    line.photoDataUrl=await quoteImageForPdf(dataUrl);
+    line.photoLabel='Foto solo para este PDF';
+    renderQuoteLines();
+  }catch(e){
+    showToast('No se pudo leer la foto','ti-alert-circle');
+  }
+}
+function quoteFileToDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result||''));
+    reader.onerror=()=>reject(new Error('read'));
+    reader.readAsDataURL(file);
+  });
+}
+function quoteLoadImage(src){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>resolve(img);
+    img.onerror=()=>reject(new Error('img'));
+    if(/^https?:/i.test(src)) img.crossOrigin='anonymous';
+    img.src=src;
+  });
+}
+async function quoteImageForPdf(src){
+  const img=await quoteLoadImage(src);
+  const max=640;
+  const scale=Math.min(1, max/Math.max(img.naturalWidth||1, img.naturalHeight||1));
+  const w=Math.max(1, Math.round((img.naturalWidth||1)*scale));
+  const h=Math.max(1, Math.round((img.naturalHeight||1)*scale));
+  const canvas=document.createElement('canvas');
+  canvas.width=w; canvas.height=h;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#ffffff';
+  ctx.fillRect(0,0,w,h);
+  ctx.drawImage(img,0,0,w,h);
+  return canvas.toDataURL('image/jpeg', 0.88);
+}
+async function quoteLogoDataUrl(){
+  if(quoteLogoCache) return quoteLogoCache;
+  try{
+    const img=await quoteLoadImage('logo.png');
+    const canvas=document.createElement('canvas');
+    canvas.width=img.naturalWidth||600;
+    canvas.height=img.naturalHeight||459;
+    const ctx=canvas.getContext('2d');
+    ctx.drawImage(img,0,0);
+    quoteLogoCache=canvas.toDataURL('image/png');
+  }catch(_){
+    quoteLogoCache='';
+  }
+  return quoteLogoCache;
+}
+function quoteArrayBufferToBase64(buf){
+  const bytes=new Uint8Array(buf);
+  let bin='';
+  const chunk=0x8000;
+  for(let i=0;i<bytes.length;i+=chunk){
+    bin+=String.fromCharCode.apply(null, bytes.subarray(i, i+chunk));
+  }
+  return btoa(bin);
+}
+async function ensureQuoteFonts(doc){
+  if(quoteFontState==='fail') return false;
+  if(quoteFontState&&quoteFontState.regular){
+    doc.addFileToVFS('PlusJakartaSans-Regular.ttf', quoteFontState.regular);
+    doc.addFileToVFS('PlusJakartaSans-Bold.ttf', quoteFontState.bold);
+    doc.addFont('PlusJakartaSans-Regular.ttf','PlusJakarta','normal');
+    doc.addFont('PlusJakartaSans-Bold.ttf','PlusJakarta','bold');
+    return true;
+  }
+  try{
+    const base='https://cdn.jsdelivr.net/gh/tokotype/PlusJakartaSans@master/fonts/ttf/';
+    const [reg, bold]=await Promise.all([
+      fetch(base+'PlusJakartaSans-Regular.ttf').then(r=>{ if(!r.ok) throw new Error('font'); return r.arrayBuffer(); }),
+      fetch(base+'PlusJakartaSans-Bold.ttf').then(r=>{ if(!r.ok) throw new Error('font'); return r.arrayBuffer(); })
+    ]);
+    quoteFontState={regular:quoteArrayBufferToBase64(reg), bold:quoteArrayBufferToBase64(bold)};
+    return ensureQuoteFonts(doc);
+  }catch(_){
+    quoteFontState='fail';
+    return false;
+  }
+}
+function collectQuotePayload(){
+  return {
+    brand:quoteField('q-brand'),
+    docTitle:quoteField('q-doctitle'),
+    tagline:quoteField('q-tagline'),
+    site:quoteField('q-site'),
+    email:quoteField('q-email'),
+    number:quoteField('q-number'),
+    status:quoteField('q-status'),
+    currency:quoteField('q-currency'),
+    date:quoteField('q-date'),
+    author:quoteField('q-author'),
+    validity:quoteField('q-validity'),
+    reference:quoteField('q-ref'),
+    delivery:quoteField('q-delivery'),
+    client:quoteField('q-client'),
+    phone:quoteField('q-phone'),
+    company:quoteField('q-company'),
+    clientEmail:quoteField('q-client-email'),
+    address:quoteField('q-address'),
+    pay:quoteField('q-pay'),
+    deliveryFoot:quoteField('q-delivery-foot'),
+    validityFoot:quoteField('q-validity-foot'),
+    notes:quoteField('q-notes'),
+    lines:quoteLines.map(l=>({
+      desc:String(l.desc||'').trim(),
+      unit:String(l.unit||'').trim(),
+      qty:quoteNum(l.qty,0),
+      price:quoteNum(l.price,0),
+      discountPct:quoteNum(l.discountPct,0),
+      photoDataUrl:l.photoDataUrl||''
+    })),
+    totals:quoteTotals(quoteLines, quoteField('q-extra-disc'), quoteField('q-shipping'))
+  };
+}
+async function buildQuotePdf(payload){
+  const { jsPDF }=window.jspdf;
+  const doc=new jsPDF({orientation:'l', unit:'mm', format:'a4'});
+  const fontOk=await ensureQuoteFonts(doc);
+  const FONT=fontOk?'PlusJakarta':'helvetica';
+  const logo=await quoteLogoDataUrl();
+  const W=297, H=210, M=14;
+  const blue=[74,168,232], sky=[48,184,232], ink=[15,63,99], mute=[74,137,176], line=[197,227,249], wash=[232,244,253], white=[255,255,255];
+  const setFont=(style, size, color)=>{
+    doc.setFont(FONT, style);
+    doc.setFontSize(size);
+    doc.setTextColor.apply(doc, color||ink);
+  };
+  const pageFooter=(page, pages)=>{
+    setFont('normal', 8, mute);
+    doc.text((payload.site||'picosv.com')+'  ·  '+(payload.number||''), M, H-7);
+    doc.text(String(page)+' / '+String(pages), W-M, H-7, {align:'right'});
+  };
+  const drawHeader=()=>{
+    doc.setFillColor(...blue);
+    doc.rect(0,0,W,28,'F');
+    doc.setFillColor(...sky);
+    doc.rect(0,28,W,2.2,'F');
+    if(logo){
+      try{ doc.addImage(logo,'PNG', M, 5.2, 16, 16); }catch(_){}
+    }
+    setFont('bold', 13, white);
+    doc.text(payload.brand||'PICO Electrónica', M+19, 13);
+    setFont('normal', 8, white);
+    const contact=[payload.tagline, payload.site, payload.email].filter(Boolean).join('   ·   ');
+    doc.text(contact, M+19, 19.2);
+    setFont('bold', 14, white);
+    doc.text(payload.docTitle||'Cotización', W-M, 13, {align:'right'});
+    setFont('normal', 9, white);
+    doc.text(payload.number||'', W-M, 19.2, {align:'right'});
+  };
+  const ensureSpace=(y, need)=>{
+    if(y+need<H-12) return y;
+    doc.addPage();
+    drawHeader();
+    return 36;
+  };
+
+  drawHeader();
+  let y=36;
+  doc.setFillColor(...wash);
+  doc.roundedRect(M, y, W-M*2, 22, 3, 3, 'F');
+  const meta=[
+    ['Estado', payload.status],
+    ['Moneda', payload.currency],
+    ['Fecha', payload.date],
+    ['Elaborado por', payload.author],
+    ['Validez', payload.validity],
+    ['Referencia', payload.reference],
+    ['Entrega', payload.delivery]
+  ];
+  meta.forEach((pair, i)=>{
+    const col=i%4;
+    const row=Math.floor(i/4);
+    const x=M+4+col*68;
+    const yy=y+6+row*9;
+    setFont('bold', 7, mute);
+    doc.text(String(pair[0]).toUpperCase(), x, yy);
+    setFont('normal', 9, ink);
+    doc.text(String(pair[1]||'—'), x, yy+4.2);
+  });
+  y+=28;
+
+  setFont('bold', 9, blue);
+  doc.text('CLIENTE', M, y);
+  y+=3;
+  doc.setDrawColor(...line);
+  doc.setFillColor(255,255,255);
+  doc.roundedRect(M, y, W-M*2, 18, 3, 3, 'S');
+  const clientRows=[
+    ['Cliente', payload.client||'—', 'Teléfono', payload.phone||'—'],
+    ['Empresa / Proyecto', payload.company||'—', 'Correo', payload.clientEmail||'—'],
+    ['Dirección', payload.address||'—', '', '']
+  ];
+  clientRows.forEach((row, i)=>{
+    const yy=y+5.2+i*5;
+    setFont('bold', 7.5, mute);
+    doc.text(row[0], M+3, yy);
+    setFont('normal', 8.5, ink);
+    doc.text(String(row[1]), M+38, yy);
+    if(row[2]){
+      setFont('bold', 7.5, mute);
+      doc.text(row[2], M+155, yy);
+      setFont('normal', 8.5, ink);
+      doc.text(String(row[3]), M+178, yy);
+    }
+  });
+  y+=24;
+
+  const tableW=W-M*2;
+  const cols=[
+    {k:'n', label:'Ítem', x:M, w:12, align:'center'},
+    {k:'desc', label:'Descripción', x:M+12, w:96, align:'left'},
+    {k:'img', label:'Foto', x:M+108, w:26, align:'center'},
+    {k:'unit', label:'Unidad', x:M+134, w:24, align:'center'},
+    {k:'qty', label:'Cant.', x:M+158, w:18, align:'right'},
+    {k:'price', label:'Precio', x:M+176, w:28, align:'right'},
+    {k:'pct', label:'Desc. %', x:M+204, w:22, align:'right'},
+    {k:'sub', label:'Subtotal', x:M+226, w:tableW-226, align:'right'}
+  ];
+  const drawTableHead=()=>{
+    doc.setFillColor(...blue);
+    doc.roundedRect(M, y, W-M*2, 8, 1.5, 1.5, 'F');
+    setFont('bold', 7.5, white);
+    cols.forEach(c=>{
+      const tx=c.align==='right'?c.x+c.w-2:c.align==='center'?c.x+c.w/2:c.x+2;
+      doc.text(c.label, tx, y+5.3, {align:c.align==='left'?'left':c.align});
+    });
+    y+=8;
+  };
+  drawTableHead();
+
+  const lines=payload.lines||[];
+  for(let i=0;i<lines.length;i++){
+    const it=lines[i];
+    setFont('normal', 8, ink);
+    const descLines=doc.splitTextToSize(it.desc||'—', 90);
+    const rowH=Math.max(20, descLines.length*3.7+7);
+    if(y+rowH>H-14){
+      doc.addPage();
+      drawHeader();
+      y=36;
+      drawTableHead();
+    }
+    if(i%2===0){
+      doc.setFillColor(...wash);
+      doc.rect(M, y, W-M*2, rowH, 'F');
+    }
+    const mid=y+rowH/2;
+    setFont('bold', 8, ink);
+    doc.text(String(i+1), M+6, mid+1, {align:'center'});
+    setFont('normal', 8, ink);
+    doc.text(descLines, M+14, y+5);
+    if(it.photoDataUrl){
+      try{
+        const fmt=it.photoDataUrl.indexOf('image/png')>=0?'PNG':'JPEG';
+        doc.addImage(it.photoDataUrl, fmt, M+112, y+(rowH-15)/2, 18, 15);
+      }catch(_){}
+    }
+    setFont('normal', 8, ink);
+    doc.text(it.unit||'—', M+146, mid+1, {align:'center'});
+    doc.text(String(it.qty), M+174, mid+1, {align:'right'});
+    doc.text(quoteMoney(it.price), M+202, mid+1, {align:'right'});
+    doc.text(it.discountPct?String(it.discountPct):'—', M+224, mid+1, {align:'right'});
+    setFont('bold', 8, ink);
+    doc.text(quoteMoney(quoteLineSubtotal(it)), W-M-2, mid+1, {align:'right'});
+    y+=rowH;
+  }
+
+  const boxW=108;
+  const leftW=W-M*2-boxW-6;
+  const notes=[
+    ['Pago', payload.pay],
+    ['Entrega', payload.deliveryFoot||payload.delivery],
+    ['Validez', payload.validityFoot||payload.validity],
+    ['Notas', payload.notes]
+  ];
+  setFont('normal', 7.5, ink);
+  const noteBlocks=notes.map(pair=>doc.splitTextToSize(String(pair[1]||'—'), leftW-30));
+  const notesH=12+noteBlocks.reduce((s,lines)=>s+Math.max(1, lines.length)*4.2, 0)+4;
+  const blockH=Math.max(38, notesH);
+  y=ensureSpace(y+4, blockH+2);
+  y+=4;
+  doc.setFillColor(...wash);
+  doc.roundedRect(M, y, leftW, blockH, 3, 3, 'F');
+  setFont('bold', 8, blue);
+  doc.text('CONDICIONES', M+4, y+6);
+  let ny=y+12;
+  notes.forEach((pair, i)=>{
+    setFont('bold', 7.5, mute);
+    doc.text(pair[0], M+4, ny);
+    setFont('normal', 7.5, ink);
+    doc.text(noteBlocks[i], M+24, ny);
+    ny+=Math.max(1, noteBlocks[i].length)*4.2;
+  });
+
+  const tx=M+leftW+6;
+  doc.setFillColor(255,255,255);
+  doc.setDrawColor(...line);
+  doc.roundedRect(tx, y, boxW, blockH, 3, 3, 'S');
+  const tot=payload.totals||quoteTotals(lines, 0, 0);
+  const totRows=[
+    ['Subtotal general', quoteMoney(tot.subtotal)],
+    ['Descuento adicional', quoteMoney(tot.discount)],
+    ['Costo de envío', quoteMoney(tot.shipping)]
+  ];
+  totRows.forEach((pair, i)=>{
+    setFont('normal', 8.5, ink);
+    doc.text(pair[0], tx+4, y+8+i*6.2);
+    doc.text(pair[1], tx+boxW-4, y+8+i*6.2, {align:'right'});
+  });
+  doc.setFillColor(...blue);
+  doc.roundedRect(tx+3, y+blockH-12, boxW-6, 8.5, 2, 2, 'F');
+  setFont('bold', 9, white);
+  doc.text('Total a pagar', tx+6, y+blockH-6.4);
+  doc.text(quoteMoney(tot.total), tx+boxW-6, y+blockH-6.4, {align:'right'});
+
+  const pages=doc.getNumberOfPages();
+  for(let p=1;p<=pages;p++){
+    doc.setPage(p);
+    pageFooter(p, pages);
+  }
+  return doc;
+}
+async function downloadQuotePdf(){
+  const payload=collectQuotePayload();
+  if(!payload.number){ showToast('Escribe el número de cotización','ti-alert-circle'); return; }
+  if(!payload.lines.length){ showToast('Agrega al menos un producto','ti-alert-circle'); return; }
+  if(payload.lines.some(l=>!l.desc)){ showToast('Cada línea necesita una descripción','ti-alert-circle'); return; }
+  const btn=document.getElementById('quote-download-btn');
+  if(btn){ btn.disabled=true; }
+  try{
+    const doc=await buildQuotePdf(payload);
+    const filename=quotePdfFilename(payload.number);
+    downloadPdfDoc(doc, filename);
+    const used=quoteSeqFromLabel(payload.number);
+    const next=bumpQuoteSeqAfterUse(used);
+    setQuoteField('q-number', formatQuoteNumber(next));
+    showToast('PDF descargado · '+filename,'ti-file-download');
+  }catch(e){
+    console.error(e);
+    showToast('No se pudo generar el PDF','ti-alert-circle');
+  }finally{
+    if(btn) btn.disabled=false;
+  }
+}
+/* PICO_QUOTE_END */
 
 </script>
 </body></html>
